@@ -43,5 +43,6 @@ fetch('previews.json').then(response => { if (!response.ok) throw Error(); retur
     button.append(title, length); button.addEventListener('click', () => { if (selected !== index) select(index); start(); });
     li.append(button); document.querySelector('#tracks').append(li);
   });
-  if (tracks.length) { document.querySelector('.timeline').hidden = false; select(0); }
+  if (tracks.length) { document.querySelector('main').classList.add('has-tracks'); document.querySelector('.timeline').hidden = false; select(0); }
+  for (const [id, offset] of [['previous', -1], ['next', 1]]) { const button = document.getElementById(id); button.disabled = tracks.length < 2; button.addEventListener('click', () => { select((selected + offset + tracks.length) % tracks.length); start(); }); }
 }).catch(() => { status.textContent = 'Previews are temporarily unavailable.'; });
