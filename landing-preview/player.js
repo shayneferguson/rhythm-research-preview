@@ -43,5 +43,5 @@ fetch('previews.json').then(response => { if (!response.ok) throw Error(); retur
     button.append(title, length); button.addEventListener('click', () => { if (selected !== index) select(index); start(); });
     li.append(button); document.querySelector('#tracks').append(li);
   });
-  if (tracks.length) select(0);
+  if (tracks.length) { document.querySelector('.timeline').hidden = false; select(0); }
 }).catch(() => { status.textContent = 'Previews are temporarily unavailable.'; });
