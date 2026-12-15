@@ -109,6 +109,68 @@ select(0)
  })
  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
  let frame=0,last=-1
+ const pair=[0,1].map(i=>{
+  const bird=$('Pigeon_'+i),[body,eye]=bird.querySelectorAll('path')
+  const rest=body.getAttribute('d'),tail=rest.slice(rest.indexOf('L6 1H'))
+  const base=bird.getAttribute('transform')
+  let still=true
+  return (a,reach=0,lift=0,travel=0,height=0,tilt=0,foot=0)=>{
+   if(!(a||reach||lift||travel||height||tilt)){
+    if(still)return
+    bird.setAttribute('transform',base)
+    body.setAttribute('d',rest);eye.removeAttribute('transform');still=true;return
+   }
+   still=false
+   const c=Math.cos(a),s=Math.sin(a)
+   const point=(x,y)=>[10+reach+(x-10)*c-(y+19)*s,-19-lift+(x-10)*s+(y+19)*c].map(n=>n.toFixed(2)).join(' ')
+   bird.setAttribute('transform',`translate(${-travel} ${-height}) ${base} rotate(${tilt})`)
+   const feet=foot?`L${6+foot} 1H${12+foot}L${4+foot} 3L2 -4H-4L${-7-foot} 1H${-2-foot}L${-11-foot} 2L-9 -5L-22 -6L-45 3Z`:tail
+   body.setAttribute('d',`M-47 0L-23 -12Q-17 -18 -2 -20Q${7+reach*.5} ${-23-lift*.6} ${point(9,-32)}C${point(13,-44)} ${point(26,-40)} ${point(26,-34)}L${point(34,-31)}L${point(25,-29)}C${21+reach*.65} ${-17-lift*.4} 23 -9 7 -5${feet}`)
+   eye.setAttribute('transform',`translate(${reach} ${-lift}) rotate(${a*180/Math.PI} 10 -19)`)
+  }
+ })
+ // Keep the pose independent of the audio playhead, including chapter seeks.
+ let approach=0,held=0,affection=0,response=0,raf=0,stamp=0
+ const smooth=x=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,x)))
+ function movePair(now){
+  raf=0
+  const dt=Math.min(.065,(now-stamp)/1000)
+  stamp=now
+  if(reduce.matches){approach=held=affection=response=0;pair[0](0);pair[1](0);return}
+  if(document.hidden)return
+  const together=current===3&&!audio.paused&&!audio.ended&&!audio.error
+  if(!together||audio.readyState>=2){
+   approach=Math.max(0,Math.min(3.9,approach+dt*(together?1:-1.65)))
+   if(approach===3.9)held+=dt
+   if(!approach)held=0
+  }
+  const t=approach
+  const ease=(start,len)=>smooth((t-start)/len)
+  const step=Math.max(0,Math.min(5,(t-.62)/.47))
+  const whole=Math.floor(step),fraction=smooth(step-whole)
+  const travel=6.2*(whole+fraction)
+  const sway=Math.sin(step*Math.PI)
+  const lean=ease(2.55,1.35)
+  const stroke=x=>smooth(x/.95)-smooth((x-1.03)/1.14)
+  const cycle=held%27
+  if(together&&approach===3.9){
+   affection=stroke(cycle)+.65*stroke(cycle-2.5)
+   response=stroke(cycle-.28)+.62*stroke(cycle-2.78)
+  }else{affection*=Math.exp(-dt*6);response*=Math.exp(-dt*6)}
+  const rub=lean*affection,answer=lean*response
+  pair[0](.15*(ease(.25,.7)-ease(1.5,1.2))-.06*lean+.19*answer,3*lean+answer,1.4*lean-2*answer)
+  pair[1](.07*sway*sway+.28*lean-.32*rub,-2*lean+2*rub,-1.1*sway*sway-2*lean+5*rub,travel,0,1.2*sway,3.1*Math.sin(Math.PI*(whole+fraction)))
+  if((together&&approach===3.9&&cycle>5.1)||(!together&&!approach))return
+  raf=requestAnimationFrame(movePair)
+ }
+ function wakePair(){
+  if(raf)cancelAnimationFrame(raf)
+  stamp=performance.now()
+  movePair(stamp)
+ }
+ for(const event of ['playing','pause','ended','emptied','error'])audio.addEventListener(event,wakePair)
+ document.addEventListener('visibilitychange',wakePair)
+ reduce.addEventListener('change',wakePair)
  function stop(){
   cancelAnimationFrame(frame)
   led.removeAttribute('d')
