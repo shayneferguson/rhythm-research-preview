@@ -1,8 +1,9 @@
 let draft=''
 function show(id,reply=false){
  const panel=$(id==='mail'?'letter':'paper')
+ if(id==='mail') $('note').placeholder=reply?'Tell me about your project. Include a beat title or demo link if you have one.':'Send a message…'
  if(id==='mail'&&(!$('subject').value||$('subject').value===draft)){
-  draft=reply?'Box 033 — Hip-Hop Producer':audio.currentSrc&&audio.currentTime>0?'Rhythm Research — '+beats[current][6][chapter()][1]:'Rhythm Research'
+  draft=reply?'Box 033 — Production enquiry':audio.currentSrc&&audio.currentTime>0?'Rhythm Research — '+beats[current][6][chapter()][1]:'Rhythm Research'
   $('subject').value=draft
  }
  document.body.classList.add(id)

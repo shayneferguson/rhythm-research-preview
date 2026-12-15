@@ -105,3 +105,5 @@ dialog input:focus,dialog textarea:focus{outline-color:#242522}
 #paper footer>*{font:inherit;text-decoration:underline;text-underline-offset:3px;min-height:46px;display:flex;align-items:center;padding:0}
 #paper footer a{font-weight:normal}
 @media(max-width:355px){#paper{padding-inline:11px}#paper article{padding:10px}#paper p{font-size:17px}}
+
+#paper h1{font-size:min(11.1vw,47px);letter-spacing:-.055em}#paper h1 span{font-size:min(5vw,21px);letter-spacing:.055em}.boxline{text-wrap:balance}@media(max-width:355px){#paper footer{font-size:13px}}
