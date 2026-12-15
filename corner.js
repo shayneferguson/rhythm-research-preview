@@ -3,7 +3,7 @@ function show(id,reply=false){
  const panel=$(id==='mail'?'letter':'paper')
  if(id==='mail') $('note').placeholder=reply?'Tell me about your project. Include a beat title or demo link if you have one.':'Send a message…'
  if(id==='mail'&&(!$('subject').value||$('subject').value===draft)){
-  draft=reply?'Box 033 — Production enquiry':audio.currentSrc&&audio.currentTime>0?'Rhythm Research — '+beats[current][6][chapter()][1]:'Rhythm Research'
+  draft=reply?'Box 028 — Production enquiry':audio.currentSrc&&audio.currentTime>0?'Rhythm Research — '+beats[current][6][chapter()][1]:'Rhythm Research'
   $('subject').value=draft
  }
  document.body.classList.add(id)
@@ -90,8 +90,9 @@ function key(k){
  else digits+=k
  $('digits').textContent=digits.padEnd(3,'–').split('').join(' ')
  if(digits.length===3){
+  if(digits==='028')digits='033'
   if(programs[digits]){dial.close();program(digits)}
-  else{$('hint').textContent='No connection. Try 033, 516, 808 or 000.';digits=''}
+  else{$('hint').textContent='No connection. Try 028, 516, 808 or 000.';digits=''}
  }
 }
 for(let k of '123456789*0#'){
