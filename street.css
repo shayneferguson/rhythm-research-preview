@@ -79,3 +79,6 @@ body.secret #Side_B{filter:drop-shadow(0 0 8px #cbad75)}
 body.dark .bulb,.playing .active,.bulb.hover,body.secret #Side_B{filter:none}
 
 html,body,main,#street,#street .box,#street .hit{touch-action:none}dialog,dialog *{touch-action:pan-y}input,textarea{font-size:16px}
+
+/* A dialog can return :focus-visible to its SVG trigger after a tap. */
+#street.pointer-input :is(.box,.hit):focus { stroke:none }

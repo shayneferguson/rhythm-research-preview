@@ -99,3 +99,9 @@ for(let k of '123456789*0#'){
 dial.onkeydown=e=>{if(/^[0-9*#]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('*')}
 dial.querySelector('button').onclick=()=>dial.close()
 bind('phone',()=>{key('#');$('hint').textContent='Dial three digits. Try the number on the flyer.';dial.showModal()})
+
+// Preserve focus for keyboard navigation, including on hybrid devices.
+window.addEventListener('pointerdown',()=> $('street').classList.add('pointer-input'),true)
+window.addEventListener('keydown',e=>{
+ if(!e.metaKey&&!e.ctrlKey&&!e.altKey) $('street').classList.remove('pointer-input')
+},true)
