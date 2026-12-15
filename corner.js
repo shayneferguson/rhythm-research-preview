@@ -88,6 +88,7 @@ function key(k){$('hint').textContent='';
  if(k==='*')digits=digits.slice(0,-1)
  else if(k==='#')digits=''
  else digits+=k
+ dial.classList.toggle('dialing',digits.length>0)
  $('digits').textContent=digits.padEnd(3,'–').split('').join(' ')
  if(digits.length===3){
   if(digits==='028')digits='033'

@@ -154,3 +154,11 @@ dialog input:focus,dialog textarea:focus{outline-color:#242522}
 @media(max-width:355px){#letter{padding-inline:16px}#letter::after{margin-inline:-16px}#letter small{font-size:13px}.postmark{top:46px;right:16px}#paper .mast{font-size:5.8vw}}
 #letter .postmark{pointer-events:none}
 #letter a{display:inline-block;min-height:30px;padding-top:4px}
+#dial{width:min(97vw,48dvh,375px)}
+#dial .close{top:0;left:auto;right:4%;height:8%;min-width:44px;min-height:44px;font:normal 9cqw/1 Helvetica;color:#fffbed}
+#dial::backdrop{background:#191910a6}
+#dial #keys{left:42.35%;width:40.59%;height:25.51%;top:37.97%}
+#dial #keys button:active{background:#241e1655;border-radius:24%}
+#dial #digits,#dial #hint{left:48%;top:18.9%;width:39%;height:6.2%;padding:0;color:#242522;background:#fffbed;font:bold 8cqw/1 monospace;letter-spacing:0}
+#dial:not(.dialing) #digits,#dial.dialing .phone-number{visibility:hidden}
+#dial #hint:not(:empty){height:12%;font:700 4cqw/1.17 Helvetica;top:19%;left:49%;width:38%;border-radius:5px}
