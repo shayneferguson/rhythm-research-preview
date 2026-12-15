@@ -162,3 +162,20 @@ dialog input:focus,dialog textarea:focus{outline-color:#242522}
 #dial #digits,#dial #hint{left:48%;top:18.9%;width:39%;height:6.2%;padding:0;color:#242522;background:#fffbed;font:bold 8cqw/1 monospace;letter-spacing:0}
 #dial:not(.dialing) #digits,#dial.dialing .phone-number{visibility:hidden}
 #dial #hint:not(:empty){height:12%;font:700 4cqw/1.17 Helvetica;top:19%;left:49%;width:38%;border-radius:5px}
+
+#street .bulb,#street .playing .bulb{opacity:1;transition:none}
+#street .bulb:not(.lit)>circle:not(.progress),.edge-glass{opacity:.28}
+#street .bulb:not(.lit)>ellipse{opacity:.05}
+#street .bulb.lit>ellipse{opacity:.42}
+#street .bulb.lit>circle:not(.progress){stroke:currentColor;stroke-width:.34}
+#street .bulb.lit .triangle{fill:#262823}
+#street .bulb.hover .triangle,#street .bulb.active:not(.lit) .pause{fill:#fff6d9}
+#street .bulb .progress{stroke:#fff6d9}
+.reflection{opacity:0}
+.lit .reflection{opacity:.35}
+.lit .edge-glass{opacity:1}
+body.dark .lit .reflection{opacity:.56}
+body.dark #street .lit>ellipse{opacity:.62}
+#street #lamp0.lit,#Shade_246.lit .cross-traffic,#Shade_246.lit .reflection{color:#df7059!important}
+#street #lamp1.lit,#Shade_316.lit .cross-traffic,#Shade_316.lit .reflection{color:#efc15c!important}
+#street #lamp2.lit,#Shade_386.lit .cross-traffic,#Shade_386.lit .reflection{color:#83c6a5!important}

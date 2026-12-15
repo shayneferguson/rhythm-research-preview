@@ -286,3 +286,82 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  setInterval(()=>{if(!document.hidden)light()},60000)
  water(2.5);steam(7.4);reset()
 })()
+
+;(()=>{
+ const street=$('street'),reduce=matchMedia('(prefers-reduced-motion: reduce)')
+ const hand=$('Walking_figure_LED_array'),levels=$('crosswalk-levels')
+ const ns=street.namespaceURI
+ const make=(tag,attr)=>{
+  const n=document.createElementNS(ns,tag)
+  for(const [k,v] of Object.entries(attr))n.setAttribute(k,v)
+  return n
+ }
+ // The right-facing lenses are seen edge-on, tucked under each visor.
+ const fronts=[0,1,2].map(i=>$('lamp'+i))
+ const sides=fronts.map((lens,i)=>{
+  const hood=$('Shade_'+(246+70*i))
+  const face=make('g',{class:'cross-traffic',transform:'translate(552 32) rotate(-6)',style:'color:'+lens.style.color,'aria-hidden':true})
+  face.append(make('ellipse',{rx:9.6,ry:25.8,fill:'#242522',stroke:'#171916','stroke-width':1.4}))
+  const glass=make('g',{fill:'currentColor',class:'edge-glass'})
+  glass.append(make('ellipse',{rx:7.3,ry:22.3,opacity:.46}))
+  for(let y=-5;y<=5;y++)for(let x=-1;x<=1;x++){
+   if(x*x*.38+y*y/28<1)glass.append(make('ellipse',{cx:x*3.7,cy:y*4,rx:1.4,ry:1.69}))
+  }
+  face.append(glass)
+  hood.children[4].before(face)
+  const reflection=make('path',{d:'M551 23L598 25L609 39Q575 30 551 35Z',class:'reflection',fill:'currentColor',style:'color:'+lens.style.color})
+  hood.children[7].before(reflection)
+  return hood
+ })
+ const rows=[
+ '.........###....',
+ '........#####...',
+ '........#####...',
+ '.........###....',
+ '.......####.....',
+ '.....######.....',
+ '...#########....',
+ '..###.###.###...',
+ '..##..###..####.',
+ '..##.####....##.',
+ '.....####.......',
+ '....######......',
+ '....##..###.....',
+ '...###...###....',
+ '..###.....##....',
+ '..##......###...',
+ '.###.......###..',
+ '####.......####.'
+ ]
+ let dots=''
+ rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='#')dots+='M'+(232+3*x)+' '+(416+3*y)+'h2.45v2.45h-2.45Z'}))
+ const walk=make('path',{id:'crosswalk-walk',d:dots,fill:'#fff9dc','pointer-events':'none'})
+ hand.after(walk)
+ const phases=[
+  [5000,2,0,'walk'],[9000,2,0,'clear'],[12000,1,0,'stop'],[13250,0,0,'stop'],
+  [22250,0,2,'stop'],[25250,0,1,'stop'],[26500,0,0,'stop']
+ ]
+ const epoch=performance.now()
+ let timer
+ function sync(){
+  clearTimeout(timer)
+  if(document.hidden)return
+  const t=reduce.matches?15000:(performance.now()-epoch)%26500
+  const [end,a,b,ped]=phases.find(row=>t<row[0])
+  fronts.forEach((lamp,i)=>{
+   lamp.classList.toggle('lit',a===i)
+   sides[i].classList.toggle('lit',b===i)
+  })
+  const display=levels.hasAttribute('d')?'levels':ped
+  street.dataset.crossing=display
+  const vis=display==='stop'||(display==='clear'&&t%1000<550)?'visible':'hidden'
+  hand.setAttribute('visibility',vis);walk.style.display=display==='walk'?'':'none'
+  const next=ped==='clear'?Math.min(end-t,(t%1000<550?550:1000)-t%1000):end-t
+  if(!reduce.matches)timer=setTimeout(sync,Math.ceil(next)+1)
+ }
+ // Rendering the meter already toggles the original hand when audio starts or stops.
+ new MutationObserver(sync).observe(hand,{attributes:true,attributeFilter:['style']})
+ reduce.addEventListener('change',sync)
+ document.addEventListener('visibilitychange',sync)
+ sync()
+})()
