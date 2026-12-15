@@ -84,7 +84,7 @@ bind('shoes',()=>program('kicks'))
 bind('flyer',()=>program('516'))
 let digits=''
 const dial=$('dial')
-function key(k){
+function key(k){$('hint').textContent='';
  if(k==='*')digits=digits.slice(0,-1)
  else if(k==='#')digits=''
  else digits+=k
@@ -92,18 +92,21 @@ function key(k){
  if(digits.length===3){
   if(digits==='028')digits='033'
   if(programs[digits]){dial.close();program(digits)}
-  else{$('hint').textContent='No connection. Try 028, 516, 808 or 000.';digits=''}
+  else{$('hint').textContent='Busy. Try 028, 516, 808 or 000.';digits=''}
  }
 }
 for(let k of '123456789*0#'){
- const b=document.createElement('button');b.textContent=k;b.onclick=()=>key(k);$('keys').append(b)
+ const b=document.createElement('button');b.textContent=k;if(k==='*'||k==='#')b.setAttribute('aria-label',k==='*'?'Delete last digit':'Clear number');b.onclick=()=>key(k);$('keys').append(b)
 }
 dial.onkeydown=e=>{if(/^[0-9*#]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('*')}
 dial.querySelector('button').onclick=()=>dial.close()
-bind('phone',()=>{key('#');$('hint').textContent='Dial three digits. Try the number on the flyer.';dial.showModal()})
+bind('phone',()=>{key('#');$('hint').textContent='';dial.showModal()})
 
 // Preserve focus for keyboard navigation, including on hybrid devices.
 window.addEventListener('pointerdown',()=> $('street').classList.add('pointer-input'),true)
 window.addEventListener('keydown',e=>{
  if(!e.metaKey&&!e.ctrlKey&&!e.altKey) $('street').classList.remove('pointer-input')
 },true)
+
+const previewPanel=new URLSearchParams(location.search).get('open')
+if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('pointer-input'); $(previewPanel).dispatchEvent(new MouseEvent('click')) }

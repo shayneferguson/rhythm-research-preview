@@ -111,3 +111,46 @@ dialog input:focus,dialog textarea:focus{outline-color:#242522}
 #paper h1{font-size:min(11.1vw,47px);letter-spacing:-.055em}#paper h1 span{font-size:min(5vw,21px);letter-spacing:.055em}.boxline{text-wrap:balance}@media(max-width:355px){#paper footer{font-size:13px}}
 
 #paper .boxline{font-size:clamp(13px,3.65vw,15px);padding-top:10px}
+#dial{width:min(96vw,58dvh,410px);max-height:100dvh;max-width:100vw;padding:0;border:0;background:none;box-shadow:none;overflow:visible}
+.instrument{position:relative;width:100%;container-type:inline-size;user-select:none;-webkit-user-select:none}
+.instrument svg{display:block;width:100%;pointer-events:none}
+#dial .close{color:#fffbed;top:4.55%;left:80%;width:13%;height:9%;font:700 8cqw/1 Helvetica}
+#dial #digits{position:absolute;top:32.4%;left:33.33%;width:52.77%;height:8.3%;margin:0;padding:0 0 0 .16em;background:none;display:grid;place-items:center;font:700 9cqw/1 monospace;letter-spacing:.16em;color:#e7ce9b}
+#dial #keys{position:absolute;left:34%;top:43%;width:50.83%;height:38.27%;gap:0;grid-template-rows:repeat(4,1fr)}
+#dial #keys button{min-height:0;background:none;border:0;box-shadow:none;color:transparent;font-size:16px}
+#dial #keys button:focus-visible{outline:2px dashed #a45132;outline-offset:-5px}
+#dial #keys button:active{transform:none;background:#24252244}
+#dial #hint{position:absolute;top:32.6%;left:33.7%;width:52%;height:7.6%;padding:1cqw;margin:0;text-align:center;font:bold 3.7cqw/1.25 Helvetica;color:#fffbed;background:#242522;min-height:0;display:grid;place-items:center}
+#dial #hint:empty{display:none}
+#dial::backdrop{background:#19191083}
+#letter,#paper{color:#25251f;background-color:#eee6d2;border:0;width:min(92vw,390px);max-height:92dvh;box-shadow:3px 5px #25251f;overscroll-behavior:contain}
+#letter .close,#paper .close{right:0;top:2px;font:26px/1 Helvetica}
+#letter{padding:26px 22px 19px;background-color:#e7dfc9;background-image:repeating-linear-gradient(-50deg,#425956 0 12px,transparent 12px 21px,#994d36 21px 33px,transparent 33px 42px),repeating-linear-gradient(-50deg,#425956 0 12px,transparent 12px 21px,#994d36 21px 33px,transparent 33px 42px);background-size:100% 6px;background-position:top,bottom;background-repeat:repeat-x}
+#letter h1{font:bold clamp(26px,7.65vw,34px)/1 Georgia,serif;text-transform:uppercase;letter-spacing:-.055em;margin:0}
+#letter .address{font:italic 18px/1.2 Georgia,serif;margin:9px 0 16px}
+.address b{font:700 15px/1.45 "Courier New",monospace;letter-spacing:.075em;text-transform:uppercase}
+.postmark{width:42%;position:absolute;right:26px;top:34px;pointer-events:none}
+#letter form{border-top:3px double;padding-top:4px}
+#letter label{font:700 11px/1.2 Helvetica;letter-spacing:.12em;text-transform:uppercase;color:#87442f;margin:12px 0 2px}
+#letter input,#letter textarea{background:transparent;border:0;padding:0 1px;font:16px/28px "Courier New",monospace;color:#242522;caret-color:#994d36}
+#letter input{border-bottom:1px solid #857f70}
+#letter textarea{resize:none;background:repeating-linear-gradient(transparent 0 27px,#918b79 27px 28px)}
+#letter textarea::placeholder{color:#635f54}
+#letter .dispatch{display:flex;justify-content:space-between;align-items:center;margin:18px 0 12px}
+#letter .send{width:auto;background:none;border:3px double #87442f;color:#87442f;text-transform:uppercase;font:bold clamp(15px,4.4vw,18px)/1 Helvetica;letter-spacing:.01em;min-height:46px;padding:8px 12px;margin:0;transform:rotate(-2deg)}
+#letter small{font:italic 15px/1.15 Georgia,serif;text-align:right;margin:0}
+#letter a{font:bold 14px/1.6 "Courier New",monospace;text-underline-offset:3px}
+#paper{padding:5px 16px 0;clip-path:polygon(0 0,13% .5%,24% 0,39% .4%,58% 0,72% .3%,85% 0,100% .6%,100% 99.6%,82% 100%,66% 99.6%,50% 100%,35% 99.4%,18% 100%,0 99.7%)}
+#paper .mast{letter-spacing:-.06em}
+#paper article{border:1.5px solid;padding:13px 10px 9px;outline:1px solid;outline-offset:-5px}
+#paper h1{font-size:min(12.7vw,54px)}
+#paper h1 span{font:700 min(4.1vw,18px)/1.1 Helvetica;letter-spacing:.13em;color:#87442f;border:0;padding:4px 0 0}
+.presscut{width:58%;margin:5px auto 3px;transform:rotate(-3deg)}
+.presscut svg{display:block}
+#paper .offer{margin:4px auto 10px}
+#paper .boxline{margin:9px 5px 0;padding:7px 0 3px}
+#paper article p{line-height:1.22;margin:0 0 10px}
+#paper footer>*{min-height:48px}
+@media(max-width:355px){#letter{padding-inline:16px}#letter::after{margin-inline:-16px}#letter small{font-size:13px}.postmark{top:46px;right:16px}#paper .mast{font-size:5.8vw}}
+#letter .postmark{pointer-events:none}
+#letter a{display:inline-block;min-height:30px;padding-top:4px}
