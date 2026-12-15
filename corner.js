@@ -370,3 +370,83 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  document.addEventListener('visibilitychange',sync)
  sync()
 })()
+
+;(()=>{
+ const paper=$('paper'),pages=$('pages'),leaves=[...pages.children],nav=paper.querySelector('nav')
+ const sections=['East Village','Track listings','Classifieds','Lost & Found']
+ let page=0,tape=0,start=null
+ function turn(i){
+  if(i<0||i>3)return
+  pages.style.setProperty('--turn',i>page?'14px':'-14px')
+  for(const [j,leaf] of leaves.entries()){
+   leaf.hidden=j!==i;leaf.classList.toggle('arrive',j===i&&page!==i)
+   const btn=nav.querySelector('[data-turn="'+j+'"]')
+   if(i===j)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current')
+  }
+  page=i;pages.scrollTop=0
+  $('section-name').textContent=sections[i];$('folio').textContent='Page 0'+(i+1)
+  nav.firstElementChild.disabled=i===0;nav.lastElementChild.disabled=i===3
+  if(i===1)mark()
+ }
+ paper.querySelectorAll('[data-turn]').forEach(btn=>btn.onclick=()=>turn(+btn.dataset.turn))
+ paper.querySelectorAll('[data-step]').forEach(btn=>btn.onclick=()=>turn(page+Number(btn.dataset.step)))
+ paper.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turn(page+(e.key==='ArrowLeft'?-1:1))}
+ })
+ pages.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true})
+ pages.addEventListener('touchcancel',()=>start=null)
+ pages.addEventListener('touchend',e=>{
+  if(!start)return
+  const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY
+  if(Math.abs(dx)>53&&Math.abs(dx)>Math.abs(dy)*1.65){e.preventDefault();turn(page+(dx<0?1:-1))}
+  start=null
+ },{passive:false})
+ const tabs=paper.querySelector('.tapes')
+ beats.slice(0,3).forEach(([name],i)=>{
+  const b=document.createElement('button');b.textContent=name;b.onclick=()=>index(i);tabs.append(b)
+ })
+ function mark(){
+  const j=tape===current?chapter():-1
+  const key=[tape,j,audio.paused].join();if(mark.key===key)return;mark.key=key
+  Array.from($('tracks').children).forEach((b,i)=>{
+   const playing=i===j&&!audio.paused
+   if(playing)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')
+   b.firstChild.textContent=playing?'Ⅱ':String(i+1).padStart(2,'0')
+   b.setAttribute('aria-label',(playing?'Pause ':'Play ')+beats[tape][6][i][1])
+  })
+ }
+ function index(i){
+  pages.scrollTop=0; $("tracks").scrollTop=0; tape=i
+  Array.from(tabs.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+  const list=beats[i][6]
+  $('tape-length').textContent=clock(beats[i][4])
+  $('tracks').replaceChildren()
+  list.forEach(([at,name],j)=>{
+   const b=document.createElement('button')
+   b.innerHTML='<b></b><span></span><small></small>'
+   b.children[1].textContent=name;b.lastChild.textContent=clock(at)
+   b.onclick=()=>{
+    if(queue)clearQueue()
+    if(i!==current||audio.error)select(i)
+    else if(chapter()===j&&!audio.paused){audio.pause();mark();return}
+    if(chapter()!==j||audio.currentTime===0)audio.currentTime=at+.03
+    audio.play().catch(e=>{if(e.name!=='AbortError')$('tape-length').textContent='Tap to retry'})
+    updateTime();mark()
+   }
+   $('tracks').append(b)
+  })
+  mark.key=null;mark()
+ }
+ for(const name of ['timeupdate','pause','play'])audio.addEventListener(name,()=>{if(paper.open&&page===1)mark()})
+ $('look').onclick=()=>paper.close()
+ function first(){index(current<3?current:0);turn(0)}
+ paper.addEventListener('close',first)
+ first()
+})()
+;(()=>{
+ const tracks=$('tracks')
+ new ResizeObserver(()=>{
+  const h=tracks.clientHeight
+  if(h)tracks.style.setProperty('--track-row',(h/Math.max(1,Math.floor(h/44)))+'px')
+ }).observe(tracks)
+})()
