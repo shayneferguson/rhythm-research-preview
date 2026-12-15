@@ -132,11 +132,17 @@ select(0)
  // Keep the pose independent of the audio playhead, including chapter seeks.
  let approach=0,held=0,affection=0,response=0,raf=0,stamp=0
  const smooth=x=>.5-.5*Math.cos(Math.PI*Math.min(1,Math.max(0,x)))
+ function moving(on){
+  const street=$('street')
+  if(street.hasAttribute('data-pair-moving')===on)return
+  street.toggleAttribute('data-pair-moving',on)
+  street.dispatchEvent(new Event('pair-motion'))
+ }
  function movePair(now){
   raf=0
   const dt=Math.min(.065,(now-stamp)/1000)
   stamp=now
-  if(reduce.matches){approach=held=affection=response=0;pair[0](0);pair[1](0);return}
+  if(reduce.matches){approach=held=affection=response=0;pair[0](0);pair[1](0);moving(false);return}
   if(document.hidden)return
   const together=current===3&&!audio.paused&&!audio.ended&&!audio.error
   if(!together||audio.readyState>=2){
@@ -160,7 +166,8 @@ select(0)
   const rub=lean*affection,answer=lean*response
   pair[0](.15*(ease(.25,.7)-ease(1.5,1.2))-.06*lean+.19*answer,3*lean+answer,1.4*lean-2*answer)
   pair[1](.07*sway*sway+.28*lean-.32*rub,-2*lean+2*rub,-1.1*sway*sway-2*lean+5*rub,travel,0,1.2*sway,3.1*Math.sin(Math.PI*(whole+fraction)))
-  if((together&&approach===3.9&&cycle>5.1)||(!together&&!approach))return
+  if((together&&approach===3.9&&cycle>5.1)||(!together&&!approach)){moving(false);return}
+  moving(true)
   raf=requestAnimationFrame(movePair)
  }
  function wakePair(){

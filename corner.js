@@ -111,3 +111,178 @@ window.addEventListener('keydown',e=>{
 
 const previewPanel=new URLSearchParams(location.search).get('open')
 if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('pointer-input'); $(previewPanel).dispatchEvent(new MouseEvent('click')) }
+
+;(()=>{
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ const svg=(parent,tag,attrs)=>{
+  const n=document.createElementNS('http://www.w3.org/2000/svg',tag)
+  for(const [k,v] of Object.entries({...attrs,'aria-hidden':true,'pointer-events':'none'}))n.setAttribute(k,v)
+  parent.append(n);return n
+ }
+ const set=(n,k,v)=>{if(n.getAttribute(k)!==String(v))n.setAttribute(k,v)}
+ const tr=(n,x)=>set(n,'transform',x)
+ const d=(n,x)=>set(n,'d',x)
+ const base=n=>n.getAttribute('transform')||''
+ const floor=$('Late_shadows'),wire=$('Lines').children
+ const flyer=$('Torn_bill'),sheet=flyer.firstElementChild,flat=sheet.getAttribute('d')
+ const curl=svg(flyer,'path',{fill:'#b8ad93',stroke:'#242522','stroke-width':1.2})
+ const paper=$('Newspaper'),paperBase=base(paper)
+ const edge=svg(paper,'path',{fill:'#c7bda4',stroke:'#393930','stroke-width':1})
+ const shoes=[$('High_top_rear'),$('High_top_front')],anchors=shoes.map(base)
+ const strings=Array.from($('Tied_laces').children)
+ const cords=[...$('Payphone').querySelectorAll('path[d^="M98 402C50 565"]')]
+ const eyes=[0,1].map(i=>$('Pigeon_'+i).lastElementChild)
+ const drip=svg($('Hydrant'),'path',{fill:'#dddcc8',stroke:'#343630','stroke-width':1.25,d:'M0 0Q-1 4 -3 7C-6 14 6 14 3 7Z'})
+ const ripple=svg($('Hydrant'),'ellipse',{cx:137,cy:218,fill:'none',stroke:'#dad7bf','stroke-width':1.5})
+ const vapor=svg($('Night_Late_shadows').parentNode,'g',{id:'winter-air',fill:'#cfcec1'})
+ const wisps=[0,1].map(()=>svg(vapor,'path',{}))
+ const hubs=[49,131].map(x=>{
+  const group=svg($('Side_B'),'g',{})
+  const first=$('Tooth'+x+'_0')
+  first.before(group)
+  for(let i=0;i<6;i++)group.append($('Tooth'+x+'_'+i))
+  return group
+ })
+ const clamp=x=>Math.max(0,Math.min(1,x))
+ const ease=x=>.5-.5*Math.cos(Math.PI*clamp(x))
+ const lift=(t,len)=>Math.sin(Math.PI*clamp(t/len))**2
+ function bill(t){
+  const flutter=lift(t,2.9)*(.74+.26*Math.sin(7*t))
+  d(sheet,flutter<.001?flat:`M0 0L100 2L98 114L82 111L77 122L60 116L42 119L${14+4*flutter} ${111-3*flutter}Q${9+8*flutter} ${116-5*flutter} ${5+12*flutter} ${122-17*flutter}L4 94Z`)
+  d(curl,flutter<.01?'':`M4 94Q${7+flutter*3} ${118-12*flutter} ${5+12*flutter} ${122-17*flutter}L${14+4*flutter} ${111-3*flutter}Z`)
+  set(curl,'opacity',clamp(flutter*4))
+ }
+ function press(t){
+  const page=lift(t,2.8)*(.7+.3*Math.sin(6*t))
+  tr(paper,paperBase+` rotate(${-1.1*page} 8 17)`)
+  d(edge,page<.01?'':`M139 126Q${139-3*page} ${149-10*page} 118 150Q${132-8*page} ${143-12*page} 139 126Z`)
+  set(edge,'opacity',clamp(page*2))
+ }
+ function wires(t){
+  const sway=lift(t,3.2)*Math.sin(2.8*t)
+  d(wire[1],`M-1250 197Q-200 ${358+6*sway} 830 114Q1730 ${302+8*sway} 2400 88`)
+  d(wire[2],`M-1220 261Q-210 ${371+5*sway} 825 131Q1820 ${305+10*sway} 2460 160`)
+  // Local wire displacement at the knot. Each shoe and its lace share a pivot.
+  tr($('Sneakers'),`translate(0 ${1.13*sway})`)
+ }
+ function swing(t){
+  for(let i=0;i<2;i++){
+   const u=Math.max(0,t-i*.13)
+   const angle=(i?3.5:3.05)*ease(u/.58)*Math.exp(-.32*u)*Math.sin((i?3.03:3.45)*u)*ease((5.2-u)/1.9)
+   const turn=`rotate(${angle} 944 155)`
+   tr(shoes[i],turn+' '+anchors[i])
+   for(const lace of strings.slice(i*2,i*2+2))tr(lace,turn)
+  }
+ }
+ function water(t){
+  const fall=clamp((t-1.5)/.33),size=ease(t/1.5)
+  tr(drip,`translate(137 ${125+82*fall*fall}) scale(${size} ${size*(1+.3*fall)})`)
+  set(drip,'opacity',fall===1?0:.88)
+  const ring=clamp((t-1.83)/.52)
+  set(ripple,'rx',3+12*ring);set(ripple,'ry',1+2*ring)
+  set(ripple,'opacity',ring>0?.6*(1-ring):0)
+ }
+ function steam(t){
+  wisps.forEach((w,i)=>{
+   const u=clamp((t-i*1.37)/5.8)
+   const x=133+31*i, y=1680-50*ease((u-.56)/.44)
+   const h=28+104*ease(u/.91)
+   const b=12*Math.sin(u*5.8+i),tip=8+25*u
+   d(w,`M${x} ${y} C${x+b} ${y-h*.25} ${x+28+b} ${y-h*.36} ${x+12} ${y-h*.6} Q${x-5-b} ${y-h*.81} ${x+tip} ${y-h} Q${x+5-b} ${y-h*.81} ${x+20} ${y-h*.62} C${x+39+b} ${y-h*.36} ${x+b+3} ${y-h*.16} ${x} ${y}Z`)
+   set(w,'opacity',.19*lift(u,1))
+  })
+ }
+ function settle(t){
+  const swing=23*Math.sin(7.6*t)*Math.exp(-1.58*t)*ease((3.6-t)/.6)
+  for(const c of cords)d(c,`M98 402C${50+swing} 565 ${194+swing} 555 114 401`)
+ }
+ function blink(t){
+  eyes.forEach((eye,i)=>set(eye,'opacity',1-.98*lift(t-i*.91,.29)))
+ }
+ let winter=false
+ function light(){
+  const date=new Date(),h=date.getHours()+date.getMinutes()/60
+  const dark=variant==='night'||(variant!=='day'&&(h<6||h>=19))
+  if(document.body.classList.contains('dark')!==dark)palette(dark)
+  winter=dark&&(date.getMonth()>=9||date.getMonth()<3)
+  const shear=reduced.matches?0:1.55*Math.cos(Math.PI*clamp((h-6)/13))
+  tr(floor,`matrix(1 0 ${shear} 1 ${-1480*shear} 0)`)
+ }
+ // A single playhead moves from the overhead wires down to the street.
+ const cues=[
+  [wires,3.2,.32],[swing,5.4,.45],[bill,2.9,.52],[press,2.8,.7],
+  [water,2.5,.6],[steam,7.4,0]
+ ]
+ let index=0,t=-1.15,previous=performance.now(),timer,raf
+ let rotation=0,turning=false,cord=-1,eyesAt=-1,breath=0
+ const pairMoving=()=>$('street').hasAttribute('data-pair-moving')
+ const together=()=>current===3&&!audio.paused&&!audio.ended&&!audio.error
+ function tick(){
+  clearTimeout(timer);cancelAnimationFrame(raf)
+  const now=performance.now(),dt=Math.max(0,(now-previous)/1000);previous=now
+  if(document.hidden||reduced.matches)return
+  const running=code==='033'&&!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=3
+  if(running&&turning){
+   rotation=(rotation+Math.min(.1,dt)*43)%360
+   hubs.forEach((hub,i)=>tr(hub,`rotate(${rotation} ${i?131:49} 53)`))
+  }
+  turning=running
+  let wait=0
+  if(pairMoving()||document.querySelector('dialog[open]')){
+   wait=Infinity
+  }else if(cord>=0){
+   cord+=dt;settle(Math.min(cord,3.6))
+   if(cord>=3.6){cord=-1;breath=.52}
+  }else if(breath>0){
+   breath=Math.max(0,breath-dt)
+  }else if(eyesAt>=0){
+   eyesAt+=dt;blink(eyesAt)
+   if(eyesAt>=1.3){eyesAt=-1;breath=.65}
+  }else{
+   const [fn,length,pause]=cues[index]
+   t+=dt
+   if(t<0)wait=-t
+   else{
+    fn(Math.min(length,t))
+    if(t>=length){
+     index++
+     if(index===5&&!winter)index++
+     if(index===cues.length){
+      index=0;t=-32-Math.random()*35
+      if(together())eyesAt=0
+     }else t=-pause
+    }
+   }
+  }
+  if(running||wait<.03)raf=requestAnimationFrame(tick)
+  else if(Number.isFinite(wait))timer=setTimeout(tick,wait*1000)
+ }
+ function resume(){
+  previous=performance.now();tick()
+ }
+ function reset(){
+  light()
+  if(reduced.matches){
+   for(const [fn,len] of cues)fn(len)
+   settle(3.6);blink(1.3);cord=eyesAt=-1;turning=false;index=0;t=-1.15
+  }
+  resume()
+ }
+ $('street').addEventListener('pair-motion',()=>{
+  if(pairMoving()){blink(1.3);eyesAt=-1}
+  else{breath=.48;if(together())eyesAt=0}
+  resume()
+ })
+ for(const dialog of document.querySelectorAll('dialog')){
+  dialog.addEventListener('close',()=>{
+   if(dialog===dial&&!reduced.matches)cord=0
+   else breath=.4
+   resume()
+  })
+ }
+ for(const name of ['playing','pause','waiting','ended','emptied','seeking','seeked','error'])audio.addEventListener(name,tick)
+ document.addEventListener('visibilitychange',reset)
+ reduced.addEventListener('change',reset)
+ setInterval(()=>{if(!document.hidden)light()},60000)
+ water(2.5);steam(7.4);reset()
+})()
