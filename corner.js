@@ -1,8 +1,8 @@
 let draft=''
-function show(id){
+function show(id,reply=false){
  const panel=$(id==='mail'?'letter':'paper')
  if(id==='mail'&&(!$('subject').value||$('subject').value===draft)){
-  draft=audio.currentSrc&&audio.currentTime>0?'Rhythm Research — '+beats[current][6][chapter()][1]:'Rhythm Research'
+  draft=reply?'Box 033 — Hip-Hop Producer':audio.currentSrc&&audio.currentTime>0?'Rhythm Research — '+beats[current][6][chapter()][1]:'Rhythm Research'
   $('subject').value=draft
  }
  document.body.classList.add(id)
@@ -17,7 +17,7 @@ for(const id of ['mail','news']){
  panel.querySelector('.close').onclick=()=>panel.close()
  panel.onclick=e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}}
 }
-$('write').onclick=()=>{$('paper').close();show('mail')}
+$('write').onclick=()=>{$('paper').close();show('mail',true)}
 $('letter').querySelector('form').onsubmit=e=>{
  e.preventDefault()
  location.href='mailto:pullinplastic@gmail.com?subject='+encodeURIComponent($('subject').value)+'&body='+encodeURIComponent($('note').value)

@@ -82,3 +82,26 @@ html,body,main,#street,#street .box,#street .hit{touch-action:none}dialog,dialog
 
 /* A dialog can return :focus-visible to its SVG trigger after a tap. */
 #street.pointer-input :is(.box,.hit):focus { stroke:none }
+dialog,dialog *{-webkit-tap-highlight-color:transparent}
+dialog :is(button,a):focus{outline:none}
+dialog :is(button,a,input,textarea):focus-visible{outline:2px dotted currentColor;outline-offset:2px}
+body:has(#street.pointer-input) dialog :is(button,a):focus{outline:none}
+dialog input:focus,dialog textarea:focus{outline-color:#242522}
+.send{justify-content:center}
+#paper{width:min(392px,92vw);padding:0 16px;background:#eee8d9;color:#24231f;border:1px solid;box-shadow:3px 4px #24231f}
+#paper .close{right:0;top:1px;font:26px/1 Arial}
+#paper .mast{padding:13px 22px 9px 0;border:0;font:bold clamp(18px,5.7vw,25px)/1.12 Georgia,"Times New Roman",serif;letter-spacing:-.055em;white-space:nowrap}
+.sectionline{border-block:1px solid;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase;font:10px/2 Arial;letter-spacing:.05em}
+.sectionline b{font-size:11px;letter-spacing:.14em}
+#paper article{border:3px double;margin:12px 0 0;padding:12px 15px 10px}
+#paper h1{font:bold min(15.8vw,68px)/.91 "Times New Roman",serif;letter-spacing:-.045em;margin:0;text-align:center;color:inherit}
+#paper h1 span{display:block;font:bold min(5.8vw,24px)/1.15 Helvetica,Arial,sans-serif;letter-spacing:.01em;border-bottom:2px solid;padding:5px 0 9px}
+#paper p{font:18px/1.19 "Times New Roman",serif;margin:9px 0 0;text-wrap:pretty}
+#paper p+p{text-indent:1em;margin-top:0}
+#paper p:first-of-type:first-letter{float:none;font:inherit;padding:0}
+.boxline{font: bold 15px/1.2 "Times New Roman",serif;border-top:1px solid;padding-top:8px;margin-top:10px;text-align:center}
+.boxline i{font-weight:400}
+#paper footer{margin:0;border:0;font: bold 15px Georgia,serif}
+#paper footer>*{font:inherit;text-decoration:underline;text-underline-offset:3px;min-height:46px;display:flex;align-items:center;padding:0}
+#paper footer a{font-weight:normal}
+@media(max-width:355px){#paper{padding-inline:11px}#paper article{padding:10px}#paper p{font-size:17px}}
