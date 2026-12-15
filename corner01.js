@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id),audio=document.querySelector('audio')
-const beats=[["After Dark", "", "", 0, 1034, "#f34b38", [[0.0, "Kiln Smoke", 82], [93.6585260770975, "Rotten Apples in the Choir", 82.0], [187.317052154195, "Bergen Street Blackout", 83.0], [279.84716553287984, "Fine China for a Dirty Business", 81.0], [350.9582766439909, "Under the Overpass", 89], [437.2504081632653, "No Witnesses", 90], [522.5837414965987, "Cold Church Steps", 80], [618.5837414965987, "Rain on the Payphone", 78.0], [717.045283446712, "Let Go of the Witness", 75.0], [819.445283446712, "Rosary in the Drain", 76.0], [920.4979138321995, "Last Light in Queens", 76.0]]], ["Golden Hour", "", "", 0, 1122, "#ffbe32", [[0.0, "Sunday Coat", 77.0], [99.74024943310657, "The Room Still Glows", 78], [198.20179138321996, "Amber Crumble", 80.0], [294.2017913832199, "The Last Bus Home", 80], [390.2017913832199, "Cloudy with a Soul Break", 81.0], [485.01659863945576, "Sunday Letter", 82.0], [578.6751247165533, "Slow Ride Home", 82], [672.3336507936508, "Sunlight on the Keys", 86], [761.6359863945578, "Barbour in the Rain", 86], [850.9383219954649, "Uptown Window", 88.0], [938.2110430839002, "Sunday Market Swing", 89.0], [1024.5031746031746, "Beautiful Ordinary", 89]]], ["Open Frequency", "", "", 0, 996, "#51d998", [[0.0, "Brass on the Dial", 92], [83.47825396825397, "Worn Corners", 92], [166.95650793650793, "The Monarch Rides the Bus", 94.0], [248.65863945578232, "Sneakers under the Chandelier", 95.0], [329.50074829931975, "Strut Circuit", 96.0], [409.50074829931975, "Driftwood on the Stoop", 100.0], [486.3007482993197, "Save Me the Last Crate", 100.0], [563.1007482993198, "Rust on the Church Steps", 110.0], [632.9189342403628, "Badabadaba at the Bus Stop", 83.0], [725.4490476190476, "Detuned Cadillac", 86.0], [814.7513832199546, "Coffee Ring Circles", 90], [900.084716553288, "Paradise Costs Extra", 90.0]]]]
+const beats=[["After Dark", "", "", 0, 1034, "#cb705b", [[0.0, "Kiln Smoke", 82], [93.6585260770975, "Rotten Apples in the Choir", 82.0], [187.317052154195, "Bergen Street Blackout", 83.0], [279.84716553287984, "Fine China for a Dirty Business", 81.0], [350.9582766439909, "Under the Overpass", 89], [437.2504081632653, "No Witnesses", 90], [522.5837414965987, "Cold Church Steps", 80], [618.5837414965987, "Rain on the Payphone", 78.0], [717.045283446712, "Let Go of the Witness", 75.0], [819.445283446712, "Rosary in the Drain", 76.0], [920.4979138321995, "Last Light in Queens", 76.0]]], ["Golden Hour", "", "", 0, 1122, "#d7b362", [[0.0, "Sunday Coat", 77.0], [99.74024943310657, "The Room Still Glows", 78], [198.20179138321996, "Amber Crumble", 80.0], [294.2017913832199, "The Last Bus Home", 80], [390.2017913832199, "Cloudy with a Soul Break", 81.0], [485.01659863945576, "Sunday Letter", 82.0], [578.6751247165533, "Slow Ride Home", 82], [672.3336507936508, "Sunlight on the Keys", 86], [761.6359863945578, "Barbour in the Rain", 86], [850.9383219954649, "Uptown Window", 88.0], [938.2110430839002, "Sunday Market Swing", 89.0], [1024.5031746031746, "Beautiful Ordinary", 89]]], ["Open Frequency", "", "", 0, 996, "#7bb39b", [[0.0, "Brass on the Dial", 92], [83.47825396825397, "Worn Corners", 92], [166.95650793650793, "The Monarch Rides the Bus", 94.0], [248.65863945578232, "Sneakers under the Chandelier", 95.0], [329.50074829931975, "Strut Circuit", 96.0], [409.50074829931975, "Driftwood on the Stoop", 100.0], [486.3007482993197, "Save Me the Last Crate", 100.0], [563.1007482993198, "Rust on the Church Steps", 110.0], [632.9189342403628, "Badabadaba at the Bus Stop", 83.0], [725.4490476190476, "Detuned Cadillac", 86.0], [814.7513832199546, "Coffee Ring Circles", 90], [900.084716553288, "Paradise Costs Extra", 90.0]]]]
+let queue=null,slot=0,code=''
 const hits=[...document.querySelectorAll('.hit')]
 let current=0
 const clock=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')
@@ -60,6 +61,9 @@ function select(n){
  render()
 }
 function tap(a){
+ if(queue && (a==='ig'||a==='ask'))return advance(a==='ig'?1:-1)
+ if(a!=='toggle'&&queue){clearQueue();select(+a)}
+
  const title=beats[current][0]
  if(a==='ig'||a==='ask'){step(a==='ig'?1:-1);return}
  const n=a==='toggle'?current:+a
@@ -80,7 +84,7 @@ for(const h of hits){
 audio.ontimeupdate=updateTime
 audio.onloadedmetadata=render
 audio.onplay=audio.onpause=()=>{render();document.querySelector('.sr').textContent=beats[current][0]+(audio.paused?' paused':' playing')}
-audio.onended=()=>{audio.currentTime=0;render()}
+audio.onended=()=>{if(queue)return advance(1);audio.currentTime=0;render()}
 audio.onerror=render
 select(0)
 
@@ -91,7 +95,7 @@ select(0)
  const walk=$('Walking_figure_LED_array')
  const led=document.createElementNS(walk.namespaceURI,'path')
  led.id='crosswalk-levels'
- led.setAttribute('fill','#75f2bc')
+ led.setAttribute('fill','#a0c9af')
  led.setAttribute('pointer-events','none')
  led.setAttribute('aria-hidden','true')
  walk.after(led)
