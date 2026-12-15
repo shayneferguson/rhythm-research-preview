@@ -168,9 +168,14 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  function swing(t){
   for(let i=0;i<2;i++){
    const u=Math.max(0,t-i*.13)
-   const angle=(i?3.5:3.05)*ease(u/.58)*Math.exp(-.32*u)*Math.sin((i?3.03:3.45)*u)*ease((5.2-u)/1.9)
-   const turn=`rotate(${angle} 944 155)`
-   tr(shoes[i],turn+' '+anchors[i])
+   const phase=u*(i?3.49:4.39)
+   const wind=ease(u/.40)*Math.exp(-.50*u)*ease((5.2-u)/1.55)
+   const angle=-(i?3.0:3.8)*wind*Math.sin(phase)
+   const turn=i?`rotate(${angle} 953.6 153.3)`:`rotate(${angle} 937.9 152.2)`
+   const lag=wind*(1.3*Math.sin(phase-.85)-angle*.35)
+   const hinge=i?'954 319':'938 228'
+   tr(shoes[i],turn+' '+`rotate(${lag} ${hinge}) `+anchors[i])
+   if(i===1)tr($('Long_lace'),turn)
    for(const lace of strings.slice(i*2,i*2+2))tr(lace,turn)
   }
  }
