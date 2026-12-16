@@ -259,6 +259,7 @@ const soundscape=(()=>{
   g.linearRampToValueAtTime(1,t+(name==='water'? .67:name==='tape'? .48:.17))
  }
  function pickup(){
+  quietPair()
   scheduled++;end(physical);physical=null;hush()
  }
  function prepare(){
@@ -284,6 +285,80 @@ const soundscape=(()=>{
    }).catch(()=>{started=false;preload=Promise.resolve(null)})
   }catch{started=false}
  }
+ // Tilt only the neck and head. The existing shuffle owns both perches.
+ const pair=$('lovebirds'),still=matchMedia('(prefers-reduced-motion: reduce)')
+ function neck(id,raised,dx,dy){
+  const g=$(id),body=g.querySelector('path[fill="url(#doveBody)"]'),eyes=g.querySelectorAll('circle')
+  const rest=body.getAttribute('d'),digits=/\d+/g,base=rest.match(digits).map(Number),pose=raised.match(digits).map(Number)
+  return k=>{
+   let i=0
+   body.setAttribute('d',k?rest.replace(digits,()=>{const n=i++;return (base[n]+k*(pose[n]-base[n])).toFixed(2)}):rest)
+   eyes.forEach(e=>k?e.setAttribute('transform','translate('+dx*k+' '+dy*k+')'):e.removeAttribute('transform'))
+  }
+ }
+ const first=neck('left028','M320 170Q323 146 341 135Q346 130 345 119Q347 108 358 109Q365 109 369 115L377 116L370 121Q365 125 369 142Q374 159 357 170Q346 177 320 170Z',-5,-6)
+ const reply=neck('right028','M385 119L392 119Q397 111 408 115Q417 118 417 131Q416 140 420 145Q433 153 435 179L439 190L428 187Q394 188 391 161Q389 151 395 136Q397 128 392 125Z',4,-7)
+ let animation=0,lastVisit=-Infinity,recording,request=0,inside=false
+ const notes=new Set()
+ function chirpData(){
+  if(!recording)recording=fetch('chirp.mp3').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()}).catch(()=>{recording=null;return null})
+  return recording
+ }
+ window.addEventListener('street-ready',chirpData,{once:true})
+ let buffer
+ function settle(){
+  cancelAnimationFrame(animation);first(0);reply(0)
+ }
+ function greet(){
+  if(still.matches)return
+  const start=performance.now()
+  const ease=x=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)))
+  function frame(now){
+   const t=(now-start)/1000
+   const pose=u=>ease(u/.16)-.22*ease((u-.2)/.105)+.12*ease((u-.31)/.12)-.90*ease((u-.47)/.37)
+   first(pose(t));reply(.35*(ease((t-.27)/.19)-ease((t-.46)/.18))+.94*pose(t-.68))
+   if(t<1.55)animation=requestAnimationFrame(frame)
+   else settle()
+  }
+  animation=requestAnimationFrame(frame)
+ }
+ function quietPair(){
+  request++
+  for(const n of notes){fade(n.vol,0,.04);n.source.stop(clock()+.05)}
+  notes.clear()
+ }
+ async function visit(click){
+  if(blocked())return
+  const now=performance.now()
+  if(now-lastVisit<2300&&(!click||notes.size))return
+  const ticket=++request
+  if(now-lastVisit>=2300){lastVisit=now;greet()}
+  try{
+   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
+   wakeMixer()
+   if(!buffer){
+    const data=await chirpData()
+    if(!data)return
+    buffer=await ctx.decodeAudioData(data.slice(0))
+   }
+   if(ticket!==request||blocked()||ctx.state!=='running'||(!click&&!inside)||performance.now()-now>450)return
+   const t=clock()+.085
+   for(const [delay,speed,level] of [[0,.91,.17],[.68,1.012,.12]]){
+    const source=ctx.createBufferSource(),vol=ctx.createGain(),note={source,vol}
+    source.buffer=buffer;source.playbackRate.value=speed
+    vol.gain.value=level*((playing()||click) ? .66 : 1)
+    source.connect(vol);vol.connect(ctx.destination)
+    notes.add(note)
+    source.onended=()=>{notes.delete(note);source.disconnect();vol.disconnect()}
+    source.start(t+delay)
+   }
+  }catch{} // A blocked audio context must never interrupt the mix.
+ }
+ pair.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){inside=true;visit(false)}})
+ pair.addEventListener('pointerleave',()=>{inside=false})
+ still.addEventListener('change',settle)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){quietPair();settle()}})
+
  function interact(e){
   const target=e.target.closest('#street')
   if(!target||e.target.id==='pet028'||e.target.closest('#mast028')||e.target.id==='mailbox-art'||e.target.id==='newsbox-art')return
@@ -311,7 +386,7 @@ const soundscape=(()=>{
   }else if(hot.id==='leak'){
    if(current!==4||audio.paused||queue){action('water',-.45);intro('water')}
   }else if(hot.id==='lovebirds'){
-   if(current!==3||audio.paused||queue)action('birds',-.56)
+   if(current!==3||audio.paused||queue)visit(true)
   }else if(a==='toggle'||a==='ig'||a==='ask')action('push',-.04)
   else if(['0','1','2'].includes(a)||hot.id==='shoes'||hot.id==='flyer'){
    if(!audio.paused&&current===Number(a)&&!queue)return
