@@ -700,8 +700,10 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  const lift=(t,len)=>Math.sin(Math.PI*clamp(t/len))**2
  function bill(t){
   const flutter=lift(t,2.9)*(.74+.26*Math.sin(7*t))
-  d(sheet,flutter<.001?flat:`M0 0L100 2L98 114L82 111L77 122L60 116L42 119L${14+4*flutter} ${111-3*flutter}Q${9+8*flutter} ${116-5*flutter} ${5+12*flutter} ${122-17*flutter}L4 94Z`)
-  d(curl,flutter<.01?'':`M4 94Q${7+flutter*3} ${118-12*flutter} ${5+12*flutter} ${122-17*flutter}L${14+4*flutter} ${111-3*flutter}Z`)
+  const tipX=8+7*flutter,tipY=122-11*flutter
+  d(sheet,flutter<.001?flat:`M0 0C6 7 57 10 74 4L75 114L70 116L65 113L61 119L49 116L42 121L29 118L21 119L14 114L${tipX} ${tipY}L${3+4*flutter} ${119-7*flutter}L1 101Z`)
+  set($('billFold'),'opacity',.35*(1-clamp(flutter*8)))
+  d(curl,flutter<.01?'':`M1 101Q${1+flutter*6} ${120-10*flutter} ${tipX} ${tipY}L14 114Z`)
   set(curl,'opacity',clamp(flutter*4))
  }
  function press(t){
