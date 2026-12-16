@@ -270,7 +270,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  // A single playhead moves from the overhead wires down to the street.
  const cues=[
   [wires,3.2,.32],[swing,5.4,.45],[bill,2.9,.52],[press,2.8,.7],
-  [water,2.5,.6],[steam,7.4,0]
+  [steam,7.4,0]
  ]
  let index=0,t=-1.15,previous=performance.now(),timer,raf
  let rotation=0,turning=false,cord=-1,eyesAt=-1,breath=0
@@ -305,7 +305,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
     fn(Math.min(length,t))
     if(t>=length){
      index++
-     if(index===5&&!winter)index++
+     if(index===4&&!winter)index++
      if(index===cues.length){
       index=0;t=-32-Math.random()*35
       if(together())eyesAt=0
@@ -344,6 +344,43 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  reduced.addEventListener('change',reset)
  setInterval(()=>{if(!document.hidden)light()},60000)
  water(2.5);steam(7.4);reset()
+ const flow=$('leakFlow'),rings=Array.from($('rings').children)
+ let liquidFrame,liquidTimer,idleSince=performance.now(),flowing=false
+ const pulse=atob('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')
+ function liquid(){
+  cancelAnimationFrame(liquidFrame);clearTimeout(liquidTimer)
+  const active=current===4&&!audio.paused&&!audio.ended&&!audio.error&&!audio.seeking&&audio.readyState>=3
+  if(active!==flowing){flowing=active;idleSince=performance.now()}
+  const fixed=reduced.matches
+  set(flow,'visibility',active?'visible':'hidden')
+  set(drip,'visibility',active?'hidden':'visible')
+  set(ripple,'visibility',active?'hidden':'visible')
+  if(document.hidden)return
+  if(active){
+   const t=fixed?0:audio.currentTime,k=Math.floor(20*t),power=(pulse.charCodeAt(k)||0)/255
+   const x=151+3.2*Math.sin(t*4.1)+power*2
+   const curve='M137 125Q'+(x+1)+' 133 '+x+' 219'
+   for(const id of ['current028','silverWater','glint'])set($(id),'d',curve)
+   set($('glint'),'stroke-dashoffset',-t*132)
+   tr($('spray'),'translate('+x+' 221) scale('+(0.61+.62*power)+')')
+   rings.forEach((r,j)=>{
+    const age=(t*88/120+j/3)%1
+    const amp=(pulse.charCodeAt(Math.max(0,k-Math.round(age*13.64)))||0)/255
+    set(r,'cx',x);set(r,'cy',222);set(r,'rx',3+age*(19+amp*13));set(r,'ry',1+age*6)
+    set(r,'opacity',(.95-age*.91)*(.66+.34*amp))
+   })
+  }else{
+   const t=((performance.now()-idleSince)/1000)%3.85
+   water(fixed?1.3:t)
+   if(!fixed&&t>2.42){liquidTimer=setTimeout(liquid,(3.86-t)*1000);return}
+  }
+  if(!fixed)liquidFrame=requestAnimationFrame(liquid)
+ }
+ for(const ev of ['playing','canplay','pause','ended','error','seeking','seeked','waiting','emptied','loadstart'])audio.addEventListener(ev,liquid)
+ document.addEventListener('visibilitychange',liquid)
+ reduced.addEventListener('change',liquid)
+ liquid()
+
 })()
 
 ;(()=>{
