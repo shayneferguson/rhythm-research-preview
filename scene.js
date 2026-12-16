@@ -48,10 +48,23 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
 </defs>
 <g id="art028">
 <g id="paint028" opacity="1"><g id="pigment">
+<g id="panorama028">
+<image id="west028" x="-644" y="0" width="646" height="800" preserveAspectRatio="none"/>
+<image id="east028" x="531.333" y="0" width="669" height="800" preserveAspectRatio="none"/>
+</g>
 <g id="top028"></g>
 <svg id="bottom028" width="533.333" y="729.85" viewBox="0 730 533.333 70" preserveAspectRatio="none"><image data-paint="" width="533.333" height="800"/></svg>
 <svg width="533.333" height="730.9"><image id="wash028" data-paint="" width="533.333" height="800"/></svg>
 <!-- Cast shadows follow the curvature of the timber, behind both plates. -->
+<g id="wideFinish" style="display:none">
+<image id="west-road028" x="-644" y="554" width="644.5" height="246" preserveAspectRatio="none"/>
+<image id="east-road028" x="532.833" y="554" width="667.5" height="246" preserveAspectRatio="none"/>
+<image id="road-road028" x="-.5" y="554" width="534.333" height="246" preserveAspectRatio="none"/>
+<g fill="none" stroke-linecap="round" stroke="#33302b">
+<path stroke-width="1.5" d="M-7 50Q-1 55 7 58M527 89L539 84"/>
+<path stroke-width=".81" d="M-5 138Q76 140 153 119L210 105M-6 145Q54 138 95 132Q147 124 218 106M-4 141L6 140M527 124L541 143M530 130L554 143M530 146L549 144"/>
+<path opacity=".8" stroke-width=".87" d="M534 14L511 32Q494 44 465 52M211 102l-2 5 6 3M204 104l1 4M88 131l2 3 7-4"/>
+</g></g>
 <g id="postShadows028" fill="#121716">
  <path opacity=".64" d="M398 349L438.3 351L438.4 362Q432 360 425 360.5L414 360L411 360.5L402 361L398 362Z"/>
  <path opacity=".68" d="M398 351L438.3 353L438.3 358Q417 356 398 358Z"/>
@@ -193,9 +206,30 @@ ${cut('tag','flyerPaper')}
 <g id="signal028">${lamp}</g>
 </g><g id="targets028"></g>`)
 const tr=(id,s)=>el(id).setAttribute('transform',s)
+let sides
+function wings(){
+ if(!sides)sides=Promise.all(['west','east','west-road','east-road','road-road'].map(key=>new Promise(resolve=>{
+   const node=el(key+'028')
+   node.onload=node.onerror=resolve
+   node.setAttribute('href',key+'.webp')
+ })))
+ return sides
+}
 window.fit028=()=>{
  const {width:w,height:h}=street.getBoundingClientRect()
  if(!w||!h)return
+ const span=(800*w/h-533.333)/2
+ if(span>0)wings()
+ el('wideFinish').style.display=span>0?'':'none'
+ const ww=Math.max(644,span+1),we=Math.max(667,span+1)
+ el('west028').setAttribute('x',-ww)
+ el('west028').setAttribute('width',ww+2)
+ el('east028').setAttribute('width',we+2)
+ el('west-road028').setAttribute('x',-ww)
+ el('west-road028').setAttribute('width',ww+.5)
+ el('east-road028').setAttribute('width',we+.5)
+ el('evening').setAttribute('x',-ww)
+ el('evening').setAttribute('width',ww+we+535)
  const scale=Math.min(1.095,Math.max(1,533.333*h/w/800)),height=Math.max(800,533.333*h/w/scale),extra=height-800,top=extra*.53;tr("art028","scale(1 "+scale+")");tr("targets028","scale(1 "+scale+")")
  street.setAttribute('viewBox','0 '+(-top*scale)+' 533.333 '+(height*scale))
  el('bottom028').setAttribute('height',70+extra-top)
@@ -254,6 +288,7 @@ window.imageReady=(async()=>{
   })))
  }
  try{await mount('corner.webp')}catch{await mount('wash.png')}
+ if(sides)await sides
 })()
 window.imageReady.catch(()=>{})
 // Single stroke signwriter alphabet, in units of cap height 16.
