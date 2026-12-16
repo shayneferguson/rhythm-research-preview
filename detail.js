@@ -56,9 +56,6 @@ for(let i=0;i<1200;i++){
  road+=ink('M'+x+' '+y+'l'+r(4)+' -'+r(1.4),r()>.48?'#fff4d8':'#211e18',.25+r(1.4),r(.59))
 }
 $('pigment').insertAdjacentHTML('beforeend',road)
-const fig=document.querySelector('#paper figure svg')
-fig.innerHTML='<image href="wash.png" width="440" height="660" y="-166"/><rect width="440" height="179" fill="url(#papergrit)"/>'
-$('Postage').insertAdjacentHTML('beforeend','<svg x="82" y="9" width="56" height="53" viewBox="247 397 280 265"><image href="wash.png" width="533.33" height="800"/></svg>')
 function scars(x,y,w,h,N){
  let marks=''
  for(let i=0;i<N;i++){

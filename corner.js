@@ -1,81 +1,3 @@
-let draft=''
-function dismissOutside(panel,close){
- // Native backdrops target their dialog. Require both ends of the gesture outside.
- let outside=false
- function background(e){
-  if(e.target!==panel)return false
-  const r=panel.getBoundingClientRect()
-  return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom
- }
- panel.addEventListener('pointerdown',e=>{outside=e.isPrimary&&e.button===0&&background(e)},true)
- panel.addEventListener('pointercancel',()=>{outside=false})
- panel.addEventListener('close',()=>{outside=false})
- panel.addEventListener('click',e=>{
-  const dismiss=outside&&background(e)
-  outside=false
-  if(dismiss&&panel.open)close()
- })
-}
-// Rotate the rigid door around its fixed lower hinge, in the case's oblique projection.
-const swingDoor=(()=>{
- const leaf=$('Door_leaf'),front=$('Pull_door_and_handle'),back=$('Door_back')
- const rim=$('Door_lip'),handle=$('Pull_underside')
- const reduced=matchMedia('(prefers-reduced-motion:reduce)')
- let frame,position=0
- function pose(p){
-  position=p;pose028(p)
-  const a=p*1.64,s=Math.sin(a),c=Math.cos(a)
-  const dx=.41*s,dy=c-.185*s
-  const x=11-228*dx,y=298-228*dy
-  leaf.setAttribute('transform',`matrix(1 0 ${dx} ${dy} ${-298*dx} ${298*(1-dy)})`)
-  front.style.display=dy>=0?'':'none'
-  back.style.display=dy<0?'':'none'
-  const depth=11*s
-  rim.setAttribute('d',p===0?'':`M${x} ${y}h196L207 298v${depth*.55}L${x+196} ${y+depth}h-196Z`)
-  handle.setAttribute('transform',`translate(${x} ${y+depth-2}) scale(1 ${s})`)
-  handle.style.display=dy<.10?'':'none'
- }
- return open=>{
-  cancelAnimationFrame(frame)
-  const from=position,to=open?1:0,start=performance.now(),duration=(open?400:315)*Math.abs(to-from)
-  function step(now){
-   const t=duration&&!reduced.matches?Math.min(1,Math.max(0,(now-start)/duration)):1
-   pose(from+(to-from)*t*t*(3-2*t))
-   if(t<1)frame=requestAnimationFrame(step)
-  }
-  step(start)
- }
-})()
-
-function show(id,reply=false){
- const panel=$(id==='mail'?'letter':'paper')
- if(id==='mail') $('note').placeholder=reply?'Tell me about your project. Include a beat title or demo link if you have one.':'Send a message…'
- if(id==='mail'&&(!$('subject').value||$('subject').value===draft)){
-  draft=reply?'Box 028 — Production enquiry':audio.currentSrc&&audio.currentTime>0?'Rhythm Research — '+beats[current][6][chapter()][1]:'Rhythm Research'
-  $('subject').value=draft
- }
- document.body.classList.add(id)
- panel.showModal()
- if(id==='news')swingDoor(true)
-  soundscape.action(id==='mail'?'mailIn':'pressIn',id==='mail'?-.4:.44)
-}
-for(const id of ['mail','news']){
- if(id==='news'){
- const box=$(id)
- box.onclick=()=>show(id)
- box.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)show(id)}}
- }
- const panel=$(id==='mail'?'letter':'paper')
- panel.onclose=()=>{document.body.classList.remove(id);if(id==='news')swingDoor(false)}
-  panel.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))soundscape.action(id==='mail'?'mailOut':'pressOut',id==='mail'?-.4:.44)})
- panel.querySelector('.close').onclick=()=>panel.close()
- dismissOutside(panel,()=>panel.close())
-}
-$('write').onclick=()=>{$('paper').close();show('mail',true)}
-$('letter').querySelector('form').onsubmit=e=>{
- e.preventDefault()
- location.href='mailto:pullinplastic@gmail.com?subject='+encodeURIComponent($('subject').value)+'&body='+encodeURIComponent($('note').value)
-}
 function fit(){window.fit028()}
 fit();new ResizeObserver(fit).observe($('street'))
 function announce(message){
@@ -365,7 +287,7 @@ const soundscape=(()=>{
  }
  function interact(e){
   const target=e.target.closest('#street')
-  if(!target||e.target.id==='mailbox-art')return
+  if(!target||e.target.id==='mailbox-art'||e.target.id==='newsbox-art')return
   const hot=e.target.closest('.hit,.box')
   if(!hot){
    const sky=e.target.closest('#Sky,#Night_Sky,#sky028')
@@ -574,7 +496,7 @@ window.addEventListener('keydown',e=>{
 },true)
 
 const previewPanel=new URLSearchParams(location.search).get('open')
-if(['phone','news'].includes(previewPanel)){ $('street').classList.add('pointer-input'); $(previewPanel).dispatchEvent(new MouseEvent('click')) }
+if(previewPanel==='phone'){ $('street').classList.add('pointer-input'); $(previewPanel).dispatchEvent(new MouseEvent('click')) }
 
 ;(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -875,84 +797,3 @@ if(['phone','news'].includes(previewPanel)){ $('street').classList.add('pointer-
  sync()
 })()
 
-;(()=>{
- const paper=$('paper'),pages=$('pages'),leaves=[...pages.children],nav=paper.querySelector('nav')
- const sections=['East Village','Track listings','Classifieds','Lost & Found']
- let page=0,tape=0,start=null
- function turn(i){
-  if(i<0||i>3)return
-  if(paper.open&&page!==i)soundscape.action('paper',.4)
-  pages.style.setProperty('--turn',i>page?'14px':'-14px')
-  for(const [j,leaf] of leaves.entries()){
-   leaf.hidden=j!==i;leaf.classList.toggle('arrive',j===i&&page!==i)
-   const btn=nav.querySelector('[data-turn="'+j+'"]')
-   if(i===j)btn.setAttribute('aria-current','page');else btn.removeAttribute('aria-current')
-  }
-  page=i;pages.scrollTop=0
-  $('section-name').textContent=sections[i];$('folio').textContent='Page 0'+(i+1)
-  nav.firstElementChild.disabled=i===0;nav.lastElementChild.disabled=i===3
-  if(i===1)mark()
- }
- paper.querySelectorAll('[data-turn]').forEach(btn=>btn.onclick=()=>turn(+btn.dataset.turn))
- paper.querySelectorAll('[data-step]').forEach(btn=>btn.onclick=()=>turn(page+Number(btn.dataset.step)))
- paper.addEventListener('keydown',e=>{
-  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();turn(page+(e.key==='ArrowLeft'?-1:1))}
- })
- pages.addEventListener('touchstart',e=>{start=e.touches.length===1?e.touches[0]:null},{passive:true})
- pages.addEventListener('touchcancel',()=>start=null)
- pages.addEventListener('touchend',e=>{
-  if(!start)return
-  const dx=e.changedTouches[0].clientX-start.clientX,dy=e.changedTouches[0].clientY-start.clientY
-  if(Math.abs(dx)>53&&Math.abs(dx)>Math.abs(dy)*1.65){e.preventDefault();turn(page+(dx<0?1:-1))}
-  start=null
- },{passive:false})
- const tabs=paper.querySelector('.tapes')
- beats.slice(0,3).forEach(([name],i)=>{
-  const b=document.createElement('button');b.textContent=name;b.onclick=()=>index(i);tabs.append(b)
- })
- function mark(){
-  const j=tape===current?chapter():-1
-  const key=[tape,j,audio.paused].join();if(mark.key===key)return;mark.key=key
-  Array.from($('tracks').children).forEach((b,i)=>{
-   const playing=i===j&&!audio.paused
-   if(playing)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')
-   b.firstChild.textContent=playing?'Ⅱ':String(i+1).padStart(2,'0')
-   b.setAttribute('aria-label',(playing?'Pause ':'Play ')+beats[tape][6][i][1])
-  })
- }
- function index(i){
-  pages.scrollTop=0; $("tracks").scrollTop=0; tape=i
-  Array.from(tabs.children).forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
-  const list=beats[i][6]
-  $('tape-length').textContent=clock(beats[i][4])
-  $('tracks').replaceChildren()
-  list.forEach(([at,name],j)=>{
-   const b=document.createElement('button')
-   b.innerHTML='<b></b><span></span><small></small>'
-   b.children[1].textContent=name;b.lastChild.textContent=clock(at)
-   b.onclick=()=>{
-    if(queue)clearQueue()
-    if(i!==current||audio.error)select(i)
-    else if(chapter()===j&&!audio.paused){audio.pause();mark();return}
-    soundscape.action('needle')
-    if(chapter()!==j||audio.currentTime===0)audio.currentTime=at+.03
-    audio.play().catch(e=>{if(e.name!=='AbortError')$('tape-length').textContent='Tap to retry'})
-    updateTime();mark()
-   }
-   $('tracks').append(b)
-  })
-  mark.key=null;mark()
- }
- for(const name of ['timeupdate','pause','play'])audio.addEventListener(name,()=>{if(paper.open&&page===1)mark()})
- $('look').onclick=()=>paper.close()
- function first(){index(current<3?current:0);turn(0)}
- paper.addEventListener('close',first)
- first()
-})()
-;(()=>{
- const tracks=$('tracks')
- new ResizeObserver(()=>{
-  const h=tracks.clientHeight
-  if(h)tracks.style.setProperty('--track-row',(h/Math.max(1,Math.floor(h/44)))+'px')
- }).observe(tracks)
-})()

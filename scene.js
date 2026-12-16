@@ -240,7 +240,10 @@ mailbox.setAttribute('d','M115 497Q118 446 172 462L202 467Q220 477 214 508L213 6
 mailbox.setAttribute('fill','transparent')
 mailbox.setAttribute('aria-hidden','true')
 target.append(mailbox)
-hot('news',319,403,186,247,null,'Open newspaper')
+const newsbox=mailbox.cloneNode(false)
+newsbox.id='newsbox-art'
+newsbox.setAttribute('d','M319 403H505V671H325L319 640Z')
+target.append(newsbox)
 hot('side',269,650,111,70,null,'Play Side B')
 hot('leak',18,514,98,179,4,'Play The Leak')
 hot('plateTap',355,270,165,81,'toggle','Play or pause',4)
