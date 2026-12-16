@@ -84,7 +84,76 @@ bind('shoes',()=>program('kicks'))
 bind('flyer',()=>program('516'))
 let digits=''
 const dial=$('dial')
-function key(k){if(returning)return;$('hint').textContent='';
+// Use a single audio output on mobile. Only the music goes through the fader.
+let ctx, musicGain, line, loadingCall, intercept=0
+const dipped=10**(-12/20)
+try {intercept=Number(sessionStorage.getItem('rr.wire.next'))||0} catch {}
+function wakeMixer(){
+ if(ctx && ctx.state!=='running')ctx.resume().catch(()=>{})
+}
+function setBed(low){
+ const g=musicGain.gain,t=ctx.currentTime
+ const level=g.value
+ g.cancelScheduledValues(t)
+ g.setValueAtTime(level,t)
+ g.linearRampToValueAtTime(low?dipped:1,t+(low ? .17 : .55))
+}
+function cutLine(){
+ loadingCall?.abort()
+ loadingCall=null
+ if(line){
+  line.onended=null
+  line.stop()
+  line.disconnect()
+  line=null
+ }
+}
+function releaseLine(){
+ cutLine()
+ if(musicGain)setBed(false)
+}
+async function pickUpLine(){
+ const pending=loadingCall=new AbortController()
+ try {
+  if(!ctx){
+   ctx=new (window.AudioContext||window.webkitAudioContext)()
+   const gain=ctx.createGain()
+   gain.connect(ctx.destination)
+   ctx.createMediaElementSource(audio).connect(gain)
+   musicGain=gain
+  }
+  const awake=ctx.resume()
+  setBed(true)
+  const response=await fetch('wire-'+(intercept+1)+'.mp3',{signal:pending.signal})
+  if(!response.ok)throw Error('Call unavailable')
+  const clip=await ctx.decodeAudioData(await response.arrayBuffer())
+  await awake
+  if(pending.signal.aborted||!dial.open||returning)return
+  const source=ctx.createBufferSource()
+  source.buffer=clip
+  source.connect(ctx.destination)
+  source.onended=()=>{source.disconnect();if(line===source)line=null}
+  line=source
+  source.start()
+  loadingCall=null
+  intercept=(intercept+1)%5
+  try{sessionStorage.setItem('rr.wire.next',String(intercept))}catch{}
+ }catch(err){
+  if(!pending.signal.aborted){
+   releaseLine()
+   $('hint').textContent='Line busy. Hang up and try again.'
+  }
+ }
+}
+$('keys').addEventListener('pointerdown',e=>{if(e.target.closest('button'))cutLine()})
+for(const ev of ['pointerdown','touchend','keydown'])document.addEventListener(ev,wakeMixer,true)
+audio.addEventListener('play',wakeMixer)
+window.addEventListener('pagehide',releaseLine)
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)releaseLine()
+ else wakeMixer()
+})
+function key(k){if(returning)return;cutLine();$('hint').textContent='';
  if(k==='*')digits=digits.slice(0,-1)
  else if(k==='#')digits=''
  else digits+=k
@@ -135,6 +204,7 @@ function moveReceiver(target,finish){
 function hangUp(after){
  if(returning||!dial.open)return
  returning=true
+ releaseLine()
  moveReceiver(0,()=>{
   dial.close()
   document.body.classList.remove('offhook')
@@ -145,6 +215,7 @@ function hangUp(after){
 dial.addEventListener('cancel',e=>{e.preventDefault();hangUp()})
 dial.addEventListener('close',()=>{
  if(dial.open)return
+ releaseLine()
  cancelAnimationFrame(receiverFrame)
  returning=false;document.body.classList.remove('offhook')
 })
@@ -154,6 +225,7 @@ bind('phone',()=>{
  if(dial.open)return
  key('#');$('hint').textContent=''
  dial.showModal()
+ pickUpLine()
  document.body.classList.add('offhook')
  measureCord();receiver(0);moveReceiver(1)
 })
