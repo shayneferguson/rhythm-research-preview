@@ -8,6 +8,7 @@ function show(id,reply=false){
  }
  document.body.classList.add(id)
  panel.showModal()
+  soundscape.action(id==='mail'?'mailIn':'pressIn',id==='mail'?-.4:.44)
 }
 for(const id of ['mail','news']){
  const box=$(id)
@@ -15,6 +16,7 @@ for(const id of ['mail','news']){
  box.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)show(id)}}
  const panel=$(id==='mail'?'letter':'paper')
  panel.onclose=()=>document.body.classList.remove(id)
+  panel.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))soundscape.action(id==='mail'?'mailOut':'pressOut',id==='mail'?-.4:.44)})
  panel.querySelector('.close').onclick=()=>panel.close()
  panel.onclick=e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}}
 }
@@ -29,10 +31,8 @@ function fit(){
  $('street').setAttribute('viewBox',[534-width/2,Math.max(-550,(1760-height)*.49),width,height].join(' '))
 }
 fit();new ResizeObserver(fit).observe($('street'))
-let tid
-function flash(t){
- $('flash').textContent=t;$('flash').classList.add('on');clearTimeout(tid)
- tid=setTimeout(()=>$('flash').classList.remove('on'),2400)
+function announce(message){
+ $('program-status').textContent=message
 }
 function bind(id,fn){
  $(id).onclick=fn
@@ -61,8 +61,8 @@ function playSlot(){
  const [t,i]=queue[slot]
  if(t!==current||audio.error)select(t)
  audio.currentTime=beats[t][6][i][0]+.03
- audio.play().catch(e=>{if(e.name!=='AbortError')flash('Tap play to retry')})
- flash(programs[code][0]+'   ·   '+(slot+1)+' / '+queue.length)
+ audio.play().catch(e=>{if(e.name!=='AbortError')announce('Tap play to retry')})
+ announce(programs[code][0]+'   ·   '+(slot+1)+' / '+queue.length)
 }
 function program(n){
  code=n;queue=programs[n][1];slot=0
@@ -71,7 +71,7 @@ function program(n){
 }
 function advance(dir){
  slot=Math.max(0,slot+dir)
- if(slot>=queue.length){audio.pause();clearQueue();audio.currentTime=0;flash('End of tape');return}
+ if(slot>=queue.length){audio.pause();clearQueue();audio.currentTime=0;announce('End of tape');return}
  playSlot()
 }
 audio.addEventListener('timeupdate',()=>{
@@ -167,19 +167,303 @@ function cradleSound(down){
  s.start()
 }
 
+// All street effects share the payphone's context. Original music never passes through FX.
+function connectCorner(){
+ if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
+ if(!musicGain){
+  const gain=ctx.createGain()
+  gain.connect(ctx.destination)
+  ctx.createMediaElementSource(audio).connect(gain)
+  musicGain=gain
+ }
+ wakeMixer()
+}
+const soundscape=(()=>{
+ const clips={"pressIn": [0.075, 1.47], "pressOut": [1.62, 1.17], "mailIn": [2.865, 1.18], "mailOut": [4.12, 0.88], "paper": [5.075, 0.92], "relay": [6.07, 0.51], "push": [6.655, 0.51], "tape": [7.24, 1.37], "needle": [8.685, 1.23], "water": [9.99, 1.6], "birds": [11.665, 3.13], "wind": [14.87, 5.1], "air": [20.045, 8.27], "car": [28.39, 6.67], "subway": [35.135, 8.07], "horn": [43.28, 5.77], "dog": [49.125, 3.05], "cart": [52.25, 5.48], "skate": [57.805, 7.57], "stereo": [65.45, 7.09], "dispatch": [72.615, 4.6]}
+ const tour=new URLSearchParams(location.search).get('listen')==='tour'
+ const url='street-audio.mp3?v=01'
+ const fetchClips=()=>fetch(url).then(r=>{if(!r.ok)throw Error('Street audio unavailable');return r.arrayBuffer()})
+ let preload=fetchClips().catch(()=>null)
+ const day=['car','birds','subway','car','skate','birds','car','subway']
+ const night=['car','skate','dog','subway','stereo','horn','cart','dispatch']
+ const sample=['skate','birds','car','subway','dog','cart','horn','dispatch','stereo','wind']
+ let decoded,loading,air,background,objects,started=false,enabled=true,timer,step=0,lastLight,quietUntil=0,active=null,physical=null,scheduled=0,late=false,finished=false
+ const $street=$('street')
+ const playing=()=>!audio.paused&&!audio.ended
+ const afterMidnight=()=>variant==='night'||(variant!=='day'&&new Date().getHours()<6)
+ const blocked=()=>document.hidden||!!document.querySelector('dialog[open]')
+ const clock=()=>ctx.currentTime
+ function fade(g,v,d=.08){
+  const now=clock(),p=g.gain,value=p.value
+  p.cancelScheduledValues(now)
+  p.setValueAtTime(value,now)
+  p.linearRampToValueAtTime(v,now+d)
+ }
+ function levels(){
+  if(!background)return
+  if(playing()&&active&&['dispatch','stereo'].includes(active.name)){end(active);active=null}
+  const off=!enabled||blocked(),song=playing()
+  fade(background,off?0:song? .14:1,off? .08:song? .21:1.1)
+  fade(air,off?0:(afterMidnight()? .85:.38)*(song? .09:1),off? .12:1.8)
+  fade(objects,document.hidden||dial.open?0:song? .72:1)
+ }
+ function end(node){
+  if(!node)return
+  fade(node.vol,0,.045)
+  node.source.stop(clock()+.05)
+ }
+ function move(name,bus,pan,level=1,to=pan){
+  const [at,dur]=clips[name]
+  const source=ctx.createBufferSource(),vol=ctx.createGain(),stereo=ctx.createStereoPanner?.()
+  source.buffer=decoded
+  source.connect(vol)
+  vol.gain.value=level
+  const t=clock()
+  if(stereo){
+   vol.connect(stereo).connect(bus)
+   stereo.pan.setValueAtTime(pan,t)
+   if(pan!==to){
+    if(name==='birds')stereo.pan.setValueAtTime(pan,t+1.12)
+    stereo.pan.linearRampToValueAtTime(to,t+(name==='birds'?1.43:dur-.25))
+   }
+  }else vol.connect(bus)
+  const node={source,vol,name}
+  source.onended=()=>{
+   source.disconnect();vol.disconnect();stereo?.disconnect()
+   if(active===node)active=null
+   if(physical===node)physical=null
+  }
+  if(name==='air'){
+   source.loop=true;source.loopStart=at;source.loopEnd=at+dur
+   source.start(t,at)
+  }else source.start(t,at,dur)
+  return node
+ }
+ function event(name,pan=0,to=pan){
+  if(!decoded||!enabled||blocked()||active||clock()<quietUntil)return false
+  if(playing()&&['dispatch','stereo'].includes(name))return false
+  active=move(name,background,pan,1,to)
+  quietUntil=clock()+clips[name][1]+.55
+  return true
+ }
+ function scene(name){
+  const pans={skate:[-.91,.92],car:[.87,-.89],stereo:[-.87,.87],cart:[.79,-.65],birds:[-.64,-.29],dog:[.44],horn:[-.35],dispatch:[-.51],wind:[.1,.62],subway:[-.35,.32]}
+  return event(name,...pans[name])
+ }
+ function queueNext(ms){
+  clearTimeout(timer)
+  if(!enabled||document.hidden||!decoded)return
+  timer=setTimeout(()=>{
+   if((!tour||finished)&&late!==afterMidnight()){late=afterMidnight();step=0}
+   levels()
+   const list=tour&&!finished?sample:late?night:day
+   const name=list[step%list.length]
+   if(playing()&&['dispatch','stereo'].includes(name)){step++;return queueNext(19000)}
+   if(!scene(name))return queueNext(1400)
+   step++
+   if(list===sample&&step===list.length){finished=true;step=0}
+   queueNext(1000*(clips[name][1]+(list===sample&&!finished? .85:14+Math.random()*16)))
+  },ms)
+ }
+ function hush(){
+  if(!background)return
+  end(active);active=null
+  quietUntil=clock()+1.6
+  levels()
+ }
+ function action(name,pan=0){
+  if(!started||document.hidden||dial.open)return
+  const ticket=++scheduled
+  hush()
+  end(physical);physical=null
+  const run=()=>{
+   if(ticket!==scheduled||dial.open||document.hidden||!decoded)return
+   physical=move(name,objects,pan)
+   quietUntil=clock()+clips[name][1]+.7
+  }
+  if(decoded)run()
+  else loading?.then(run)
+ }
+ function intro(name){
+  if(!musicGain||!audio.paused)return
+  const g=musicGain.gain,t=clock()
+  g.cancelScheduledValues(t);g.setValueAtTime(.001,t)
+  g.setValueAtTime(.001,t+(name==='water'? .24:name==='tape'? .19:.045))
+  g.linearRampToValueAtTime(1,t+(name==='water'? .67:name==='tape'? .48:.17))
+ }
+ function pickup(){
+  scheduled++;end(physical);physical=null;hush()
+ }
+ function prepare(){
+  if(started){wakeMixer();return}
+  try{
+   connectCorner()
+   background=ctx.createGain();air=ctx.createGain();objects=ctx.createGain()
+   for(const bus of [background,air,objects])bus.connect(ctx.destination)
+   air.gain.value=0
+   started=true;late=afterMidnight()
+   for(const layer of skies)layer.setAttribute('aria-pressed',String(enabled))
+   levels()
+   loading=preload.then(bytes=>bytes||fetchClips())
+   .then(bytes=>ctx.decodeAudioData(bytes)).then(buf=>{
+    decoded=buf
+    move('air',air,0)
+    levels();queueNext(tour?420:4600)
+   }).catch(()=>{started=false;preload=Promise.resolve(null)})
+  }catch{started=false}
+ }
+ function interact(e){
+  const target=e.target.closest('#street')
+  if(!target)return
+  const hot=e.target.closest('.hit,.box')
+  if(!hot){
+   const sky=e.target.closest('#Sky,#Night_Sky')
+   if(e.type==='click'||(sky&&['Enter',' '].includes(e.key)&&!e.repeat)){
+    if(e.type==='keydown')e.preventDefault()
+    const first=!started
+    prepare()
+    if(!first&&(e.target===target||sky)){
+     enabled=!enabled;hush();queueNext(3000)
+    }
+    for(const layer of skies)layer.setAttribute('aria-pressed',String(enabled))
+   }
+   return
+  }
+  if(e.type==='keydown'&&(!['Enter',' '].includes(e.key)||e.repeat))return
+  prepare()
+  const a=hot.dataset.action
+  if(hot.id==='phone')return pickup()
+  if(hot.id==='side'){
+   if(code!=='033'||audio.paused){action('tape',.19);intro('tape')}
+   else action('push')
+  }else if(hot.id==='leak'){
+   if(current!==4||audio.paused||queue){action('water',-.45);intro('water')}
+  }else if(hot.id==='lovebirds'){
+   if(current!==3||audio.paused||queue)action('birds',-.56)
+  }else if(a==='toggle'||a==='ig'||a==='ask')action('push',-.04)
+  else if(['0','1','2'].includes(a)||hot.id==='shoes'||hot.id==='flyer'){
+   if(!audio.paused&&current===Number(a)&&!queue)return
+   action('needle');intro('needle')
+  }
+ }
+ const skies=document.querySelectorAll('#Sky,#Night_Sky')
+ for(const layer of skies){
+  layer.setAttribute('role','button');layer.setAttribute('aria-label','Street ambience')
+  layer.setAttribute('tabindex','0');layer.setAttribute('aria-pressed','false')
+ }
+ for(const ev of ['click','keydown'])document.addEventListener(ev,interact,true)
+ for(const ev of ['playing','pause','ended','play','error'])audio.addEventListener(ev,levels)
+ for(const panel of document.querySelectorAll('dialog'))panel.addEventListener('close',levels)
+ document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){scheduled++;hush();clearTimeout(timer)}
+  else{levels();queueNext(4400)}
+ })
+ function relay(a,b){
+  const next=10*a+b,changed=lastLight!==undefined&&lastLight!==next
+  lastLight=next
+  if(changed&&(!tour||finished))event('relay',.12)
+ }
+ function wind(){if(!tour||finished)scene('wind')}
+ return {action,relay,wind,levels}
+})()
+
+// One quarter per off-hook session. The coin can exit through only one chute.
+const coinChute=(()=>{
+ const clips=new Map()
+ let node,paidAt=Infinity,misses=0
+ function render(kind){
+  if(clips.has(kind))return clips.get(kind)
+  const rate=ctx.sampleRate
+  const buf=ctx.createBuffer(1,Math.ceil(rate*({drop:.81,box:.46,tray:.59})[kind]),rate)
+  const y=buf.getChannelData(0)
+  let seed=1928
+  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1}
+  function noise(at,len,level,lo,hi){
+   let fast=0,slow=0
+   const a=1-Math.exp(-6.283*hi/rate),b=1-Math.exp(-6.283*lo/rate)
+   for(let j=0;j<len*rate;j++){
+    fast+=a*(rand()-fast);slow+=b*(fast-slow)
+    const x=j/(len*rate)
+    y[Math.round(rate*at)+j]+=level*(fast-slow)*Math.sin(Math.PI*x)*(.84+.16*Math.sin(33*x))
+   }
+  }
+  function strike(at,v,f,ring,metal){
+   const k=Math.round(at*rate)
+   for(let j=0;j<rate*.21&&j+k<y.length;j++){
+    const t=j/rate,w=t*2*Math.PI*f
+    const edge=Math.sin(w)+.52*Math.sin(1.704*w)+.23*Math.sin(2.37*w)
+    const body=Math.sin(2*Math.PI*488*t)+.65*Math.sin(2*Math.PI*817*t)
+    y[k+j]+=v*Math.min(1,3500*t)*(rand()*1.4*Math.exp(-530*t)+metal*edge*Math.exp(-t/ring)+(1-metal)*body*Math.exp(-87*t))
+   }
+  }
+  if(kind==='drop'){
+   strike(.004,.029,2310,.016,.63)
+   noise(.009,.138,.048,1580,7500)
+   strike(.149,.059,3130,.026,.78)
+   strike(.242,.049,2187,.022,.64)
+   noise(.265,.087,.021,570,3450)
+   strike(.368,.081,1470,.015,.26)
+   strike(.406,.025,1810,.011,.48)
+   strike(.546,.029,1270,.009,.36)
+   noise(.559,.24,.033,480,3100)
+  }else if(kind==='box'){
+   strike(.002,.051,1270,.009,.22)
+   noise(.035,.079,.029,620,3300)
+   strike(.128,.059,1940,.012,.48)
+   strike(.154,.041,2860,.015,.69)
+   strike(.201,.022,2680,.011,.58)
+  }else{
+   noise(.003,.095,.033,820,4600)
+   strike(.103,.055,1670,.022,.49)
+   strike(.19,.062,2890,.034,.8)
+   strike(.279,.034,3190,.026,.8)
+   strike(.326,.019,2830,.018,.64)
+   strike(.354,.011,2470,.01,.57)
+  }
+  for(let j=y.length-1;j>=0;j--){
+   y[j]+=.14*(y[j-Math.round(rate*.009)]||0)+.062*(y[j-Math.round(rate*.024)]||0)
+  }
+  clips.set(kind,buf);return buf
+ }
+ function stop(){
+  if(!node)return
+  const t=ctx.currentTime
+  node.g.gain.setTargetAtTime(0,t,.003);node.s.stop(t+.018);node=null
+ }
+ function play(kind,delay){
+  stop()
+  const s=ctx.createBufferSource(),g=ctx.createGain()
+  s.buffer=render(kind)
+  s.connect(g).connect(ctx.destination)
+  s.onended=()=>{s.disconnect();g.disconnect();if(node?.s===s)node=null}
+  const t=ctx.currentTime+delay
+  node={s,g};s.start(t);return t
+ }
+ return {
+  insert(){const t=play('drop',.219);paidAt=t+.37;return t+.73},
+  wrong(){
+   if(ctx&&ctx.currentTime>=paidAt&&misses++%3===0){
+    paidAt=Infinity;play('tray',.155)
+   }
+  },
+  hang(){
+   const paid=ctx&&ctx.currentTime>=paidAt
+   paidAt=Infinity;stop()
+   return paid
+  },
+  collect(){if(!document.hidden)play('box',.209)},
+  hide(){paidAt=Infinity;stop()}
+ }
+})()
+
 async function pickUpLine(){
  const pending=loadingCall=new AbortController()
  try {
-  if(!ctx){
-   ctx=new (window.AudioContext||window.webkitAudioContext)()
-   const gain=ctx.createGain()
-   gain.connect(ctx.destination)
-   ctx.createMediaElementSource(audio).connect(gain)
-   musicGain=gain
-  }
+  connectCorner()
+  soundscape.levels()
   const awake=ctx.resume()
   cradleSound(false)
-  const squelchAt=ctx.currentTime+.151
+  const squelchAt=coinChute.insert()
   setBed(true)
   const response=await fetch('wire-'+(intercept+1)+'.mp3',{signal:pending.signal})
   if(!response.ok)throw Error('Call unavailable')
@@ -199,7 +483,7 @@ async function pickUpLine(){
  }catch(err){
   if(!pending.signal.aborted){
    releaseLine()
-   $('hint').textContent='Line busy. Hang up and try again.'
+   $('call-status').textContent='Line busy. Hang up and try again.'
   }
  }
 }
@@ -242,12 +526,12 @@ function soundKey(k){
 
 for(const ev of ['pointerdown','touchend','keydown'])document.addEventListener(ev,wakeMixer,true)
 audio.addEventListener('play',wakeMixer)
-window.addEventListener('pagehide',releaseLine)
+window.addEventListener('pagehide',()=>{coinChute.hide();releaseLine()})
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden)releaseLine()
+ if(document.hidden){coinChute.hide();releaseLine()}
  else wakeMixer()
 })
-function key(k,sound=true){if(returning)return;cutLine();if(sound)soundKey(k);$('hint').textContent='';
+function key(k,sound=true){if(returning)return;cutLine();if(sound)soundKey(k);$('call-status').textContent='';
  if(k==='*')digits=digits.slice(0,-1)
  else if(k==='#')digits=''
  else digits+=k
@@ -256,7 +540,7 @@ function key(k,sound=true){if(returning)return;cutLine();if(sound)soundKey(k);$(
  if(digits.length===3){
   if(digits==='028')digits='033'
   if(programs[digits]){const number=digits;hangUp(()=>program(number))}
-  else{$('hint').textContent='Busy. Try 028, 516, 808 or 000.';digits=''}
+  else{coinChute.wrong();$('call-status').textContent='Line busy.';digits=''}
  }
 }
 for(let k of '123456789*0#'){
@@ -305,9 +589,11 @@ function moveReceiver(target,finish){
 function hangUp(after){
  if(returning||!dial.open)return
  returning=true
+ const collect=coinChute.hang()
  releaseLine()
  moveReceiver(0,()=>{
   cradleSound(true)
+  if(collect)coinChute.collect()
   dial.close()
   document.body.classList.remove('offhook')
   returning=false
@@ -325,7 +611,7 @@ window.addEventListener('resize',()=>{if(dial.open){measureCord();receiver(posit
 dial.querySelector('.close').onclick=()=>hangUp()
 bind('phone',()=>{
  if(dial.open)return
- key('#',false);$('hint').textContent=''
+ key('#',false);$('call-status').textContent=''
  dial.showModal()
  pickUpLine()
  document.body.classList.add('offhook')
@@ -473,6 +759,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
    if(eyesAt>=1.3){eyesAt=-1;breath=.65}
   }else{
    const [fn,length,pause]=cues[index]
+   if(fn===swing&&t<0&&t+dt>=0)soundscape.wind()
    t+=dt
    if(t<0)wait=-t
    else{
@@ -618,6 +905,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
   if(document.hidden)return
   const t=reduce.matches?15000:(performance.now()-epoch)%26500
   const [end,a,b,ped]=phases.find(row=>t<row[0])
+  soundscape.relay(a,b)
   fronts.forEach((lamp,i)=>{
    lamp.classList.toggle('lit',a===i)
    sides[i].classList.toggle('lit',b===i)
@@ -642,6 +930,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  let page=0,tape=0,start=null
  function turn(i){
   if(i<0||i>3)return
+  if(paper.open&&page!==i)soundscape.action('paper',.4)
   pages.style.setProperty('--turn',i>page?'14px':'-14px')
   for(const [j,leaf] of leaves.entries()){
    leaf.hidden=j!==i;leaf.classList.toggle('arrive',j===i&&page!==i)
@@ -694,6 +983,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
     if(queue)clearQueue()
     if(i!==current||audio.error)select(i)
     else if(chapter()===j&&!audio.paused){audio.pause();mark();return}
+    soundscape.action('needle')
     if(chapter()!==j||audio.currentTime===0)audio.currentTime=at+.03
     audio.play().catch(e=>{if(e.name!=='AbortError')$('tape-length').textContent='Tap to retry'})
     updateTime();mark()
