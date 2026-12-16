@@ -292,3 +292,8 @@ body.dark #street .lit>ellipse{opacity:.62}
  #paper .front figure svg{max-height:20dvh}
  #paper .location span{font-size:15px}
 }
+
+#dial .instrument svg{overflow:visible}
+body.offhook #streetHandset,body.offhook #streetWire{visibility:hidden}
+body.offhook #streetTips,body.offhook #streetHook{transform:translateY(-4px)}
+body.offhook #streetTips{visibility:hidden}

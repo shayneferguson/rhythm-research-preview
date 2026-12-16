@@ -84,7 +84,7 @@ bind('shoes',()=>program('kicks'))
 bind('flyer',()=>program('516'))
 let digits=''
 const dial=$('dial')
-function key(k){$('hint').textContent='';
+function key(k){if(returning)return;$('hint').textContent='';
  if(k==='*')digits=digits.slice(0,-1)
  else if(k==='#')digits=''
  else digits+=k
@@ -92,7 +92,7 @@ function key(k){$('hint').textContent='';
  $('digits').textContent=digits.padEnd(3,'–').split('').join(' ')
  if(digits.length===3){
   if(digits==='028')digits='033'
-  if(programs[digits]){dial.close();program(digits)}
+  if(programs[digits]){const number=digits;hangUp(()=>program(number))}
   else{$('hint').textContent='Busy. Try 028, 516, 808 or 000.';digits=''}
  }
 }
@@ -100,9 +100,63 @@ for(let k of '123456789*0#'){
  const b=document.createElement('button');b.textContent=k;if(k==='*'||k==='#')b.setAttribute('aria-label',k==='*'?'Delete last digit':'Clear number');b.onclick=()=>key(k);$('keys').append(b)
 }
 dial.onkeydown=e=>{if(/^[0-9*#]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('*')}
-dial.querySelector('button').onclick=()=>dial.close()
-bind('phone',()=>{key('#');$('hint').textContent='';dial.showModal()})
-
+let returning=false,position=0,receiverFrame=0
+const reducedPhone=matchMedia('(prefers-reduced-motion:reduce)')
+const handset=$('dialHandset'),hook=$('dialHook'),flex=$('flex').children
+let reach=200
+function measureCord(){
+ const box=handset.ownerSVGElement.getBoundingClientRect()
+ if(box.width)reach=150+box.left*170/box.width
+}
+function receiver(p){
+ position=p
+ $('dialTips').style.opacity=Math.max(0,1-p*5)
+ const lift=1-(1-p)**3
+ const pull=p*p
+ const x=98-18*lift-reach*pull,y=401-85*lift-75*pull
+ handset.setAttribute('transform','translate('+(x-85)+' '+(y-401)+') rotate('+(-16*lift)+' 85 401)')
+ for(const arm of [hook,$('dialTips')])arm.setAttribute('transform','translate(0 '+(-4*Math.min(1,lift*2))+')')
+ const d='M'+x+' '+y+' C'+(x-44+66*p)+' '+(471-122*pull)+' '+(187-51*p)+' '+(467-18*pull)+' 114 401'
+ for(const wire of flex)wire.setAttribute('d',d)
+}
+function moveReceiver(target,finish){
+ cancelAnimationFrame(receiverFrame)
+ const start=position,duration=(target?610:370)*Math.abs(target-start)
+ let begin
+ function step(t){
+  if(begin===undefined)begin=t
+  const q=duration&&!reducedPhone.matches?Math.min(1,Math.max(0,(t-begin)/duration)):1
+  receiver(start+(target-start)*q*q*(3-2*q))
+  if(q<1)receiverFrame=requestAnimationFrame(step)
+  else if(finish)finish()
+ }
+ step(performance.now())
+}
+function hangUp(after){
+ if(returning||!dial.open)return
+ returning=true
+ moveReceiver(0,()=>{
+  dial.close()
+  document.body.classList.remove('offhook')
+  returning=false
+  if(after)after()
+ })
+}
+dial.addEventListener('cancel',e=>{e.preventDefault();hangUp()})
+dial.addEventListener('close',()=>{
+ if(dial.open)return
+ cancelAnimationFrame(receiverFrame)
+ returning=false;document.body.classList.remove('offhook')
+})
+window.addEventListener('resize',()=>{if(dial.open){measureCord();receiver(position)}})
+dial.querySelector('.close').onclick=()=>hangUp()
+bind('phone',()=>{
+ if(dial.open)return
+ key('#');$('hint').textContent=''
+ dial.showModal()
+ document.body.classList.add('offhook')
+ measureCord();receiver(0);moveReceiver(1)
+})
 // Preserve focus for keyboard navigation, including on hybrid devices.
 window.addEventListener('pointerdown',()=> $('street').classList.add('pointer-input'),true)
 window.addEventListener('keydown',e=>{
