@@ -596,9 +596,14 @@ function receiver(p){
  const x=98-18*lift-reach*pull,y=wideCall?401-69*lift+14*pull:401-85*lift-75*pull
  handset.setAttribute('transform','translate('+(x-85)+' '+(y-401)+') rotate('+(-16*lift)+' 85 401)')
  for(const arm of [hook,$('dialTips')])arm.setAttribute('transform','translate(0 '+(-4*Math.min(1,lift*2))+')')
+ // The socket is at (98,399) in handset space, just inside the lower cap.
+ const angle=-16*lift*Math.PI/180
+ const socketX=x+13*Math.cos(angle)+2*Math.sin(angle)
+ const socketY=y+13*Math.sin(angle)-2*Math.cos(angle)
+ const start='M'+socketX+' '+socketY+' C'
  const d=wideCall
-  ? 'M'+x+' '+y+' C'+(x-44+37*p)+' '+(471-12*pull)+' '+(187-75*p)+' '+(467+2*pull)+' 114 401'
-  : 'M'+x+' '+y+' C'+(x-44+66*p)+' '+(471-122*pull)+' '+(187-51*p)+' '+(467-18*pull)+' 114 401'
+  ? start+(socketX-44+42*p)+' '+(471-12*pull)+' '+(187-75*p)+' '+(467+2*pull)+' 114 401'
+  : start+(socketX-44+66*p)+' '+(471-122*pull)+' '+(187-51*p)+' '+(467-18*pull)+' 114 401'
  for(const wire of flex)wire.setAttribute('d',d)
 }
 function moveReceiver(target,finish){
