@@ -112,6 +112,61 @@ function releaseLine(){
  cutLine()
  if(musicGain)setBed(false)
 }
+// The plastic shell, steel hook and switch move separately. Cache both sounds.
+const cradleClips=new Map()
+let cradleSource
+function cradleSound(down){
+ if(!ctx||ctx.state==='closed'||document.hidden)return
+ if(!cradleClips.has(down)){
+  const rate=ctx.sampleRate
+  const buffer=ctx.createBuffer(1,Math.ceil(rate*(down ? .31 : .24)),rate)
+  const y=buffer.getChannelData(0)
+  let seed=down?817:389
+  function noise(){
+   seed=(Math.imul(1664525,seed)+1013904223)>>>0
+   return seed/2147483648-1
+  }
+  function hit(at,strength,pitch,body){
+   const start=Math.round(at*rate)
+   let lp=0
+   for(let j=0;j<rate*.116&&j+start<y.length;j++){
+    const t=j/rate,w=6.283185*t*pitch
+    lp+=.48*(noise()-lp)
+    const contact=lp*Math.exp(-t*237)*1.8
+    const shell=(Math.sin(379*w)+.69*Math.sin(677*w)+.32*Math.sin(1141*w))*Math.exp(-t*91)
+    const hook=(.44*Math.sin(1729*w)+.29*Math.sin(2377*w)+.13*Math.sin(3511*w))*Math.exp(-t*116)
+    y[start+j]+=strength*Math.min(1,t*3500)*(contact+body*shell+hook)
+   }
+  }
+  if(down){
+   hit(.002,.047,1.25,.43)
+   hit(.024,.143,.79,1.12)
+   hit(.041,.089,1.13,.62)
+   hit(.073,.048,1.61,.31)
+   hit(.129,.023,.93,.64)
+  }else{
+   hit(.003,.049,.88,.86)
+   hit(.046,.094,1.07,.72)
+   hit(.092,.075,1.44,.36)
+   hit(.108,.034,1.69,.24)
+  }
+  for(let j=y.length-1;j>=0;j--){
+   for(const [ms,ratio] of [[.012,.15],[.031,.084],[.054,.045]]){
+    const i=j-Math.round(ms*rate)
+    if(i>=0)y[j]+=ratio*y[i]
+   }
+  }
+  cradleClips.set(down,buffer)
+ }
+ if(cradleSource)cradleSource.stop()
+ const s=ctx.createBufferSource()
+ s.buffer=cradleClips.get(down)
+ s.connect(ctx.destination)
+ s.onended=()=>{s.disconnect();if(cradleSource===s)cradleSource=null}
+ cradleSource=s
+ s.start()
+}
+
 async function pickUpLine(){
  const pending=loadingCall=new AbortController()
  try {
@@ -123,6 +178,8 @@ async function pickUpLine(){
    musicGain=gain
   }
   const awake=ctx.resume()
+  cradleSound(false)
+  const squelchAt=ctx.currentTime+.151
   setBed(true)
   const response=await fetch('wire-'+(intercept+1)+'.mp3',{signal:pending.signal})
   if(!response.ok)throw Error('Call unavailable')
@@ -134,7 +191,8 @@ async function pickUpLine(){
   source.connect(ctx.destination)
   source.onended=()=>{source.disconnect();if(line===source)line=null}
   line=source
-  source.start()
+  // Skip the two simulated clicks already in the intros of calls 1–5.
+  source.start(Math.max(ctx.currentTime,squelchAt),.135)
   loadingCall=null
   intercept=(intercept+1)%5
   try{sessionStorage.setItem('rr.wire.next',String(intercept))}catch{}
@@ -249,6 +307,7 @@ function hangUp(after){
  returning=true
  releaseLine()
  moveReceiver(0,()=>{
+  cradleSound(true)
   dial.close()
   document.body.classList.remove('offhook')
   returning=false
