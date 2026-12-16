@@ -281,6 +281,23 @@ ${cut('tag','flyerPaper')}
 </linearGradient>
 </defs>
 <rect id="evening" x="-300" y="-500" width="1200" height="2000" fill="url(#blueHour)" opacity="0" pointer-events="none"/>
+<g id="boothLight" transform="translate(0 239.58333) scale(.260416667)" pointer-events="none" aria-hidden="true">
+ <defs>
+  <radialGradient id="opal028" cx=".51" cy=".52" r=".55">
+   <stop stop-color="#fffae2"/><stop offset=".58" stop-color="#ffe5ac"/><stop offset="1" stop-color="#edbe7b" stop-opacity=".68"/>
+  </radialGradient>
+  <radialGradient id="bounce028">
+   <stop stop-color="#ffd590" stop-opacity=".36"/><stop offset=".48" stop-color="#f8c984" stop-opacity=".17"/><stop offset="1" stop-color="#ffcd83" stop-opacity="0"/>
+  </radialGradient>
+ </defs>
+ <g id="lampOutput">
+  <path d="M295 324L650 450L518 517L502 773L275 767Z" fill="url(#bounce028)" opacity=".52"/>
+  <ellipse cx="439" cy="400" rx="136" ry="55" transform="rotate(18 439 400)" fill="url(#bounce028)"/>
+  <path d="M362 394L404 365L518 405L470 432Z" fill="url(#opal028)" opacity=".84"/>
+  <path d="M388 390L404 380L487 409L470 418Z" fill="#fffcdd" opacity=".4"/>
+  <path d="M345 519L452 550L449 553L340 522Z" fill="#ffe1a4" opacity=".36"/>
+ </g>
+</g>
 <g id="meter028" transform="matrix(.69 .131 -.02 .811 10 -226)"></g>
 </g>
 

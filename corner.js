@@ -621,6 +621,7 @@ window.addEventListener('keydown',e=>{
   const date=new Date(),h=date.getHours()+date.getMinutes()/60
   const dark=variant==='night'||(variant!=='day'&&(h<6||h>=19))
   if(document.body.classList.contains('dark')!==dark)palette(dark)
+  set(boothLight,"opacity",dark ? .88 : .49)
   winter=dark&&(date.getMonth()>=9||date.getMonth()<3)
   motion028("sun",h)
  }
@@ -748,6 +749,34 @@ window.addEventListener('keydown',e=>{
   set($('earLift'),'visibility',Math.abs(flick)>.05?'visible':'hidden')
   tr($('earTurn'),'rotate('+flick+' 295 83)')
  }
+ // A worn ballast briefly loses output. Keep the housing, sign and paper still.
+ const boothLight=$('boothLight')
+ let lampTimer,fluctuation,lampReady=false
+ function scheduleLamp(first=false){
+  clearTimeout(lampTimer)
+  if(!lampReady||document.hidden||reduced.matches)return
+  const delay=first ? 1700+Math.random()*750 : 11200+Math.random()*14200
+  lampTimer=setTimeout(dipLamp,delay)
+ }
+ function dipLamp(){
+  if(document.hidden||reduced.matches)return
+  if(pairMoving()||shoeFrame||elapsed<3.6){
+   lampTimer=setTimeout(dipLamp,1100+Math.random()*700)
+   return
+  }
+  const dip=.23+Math.random()*.15
+  const echo=Math.random()<.43 ? dip*.37 : .032
+  const points=[[0,1],[.1,1-dip],[.18,1-dip*.87],[.4,.97],[.61,.985],[.7,1-echo],[1,1]]
+  fluctuation=$('lampOutput').animate(points.map(([offset,opacity])=>({offset,opacity,easing:'ease-in-out'})),{duration:440+Math.random()*180})
+  scheduleLamp()
+ }
+ function resetLamp(){
+  fluctuation?.cancel()
+  scheduleLamp(true)
+ }
+ window.addEventListener('street-ready',()=>{lampReady=true;resetLamp()},{once:true})
+ document.addEventListener('visibilitychange',resetLamp)
+ reduced.addEventListener('change',resetLamp)
  const cues=[
   [cat,9.45,.85],
   [wires,3.2,.32],[swing,5.4,.45],[bill,2.9,.52],[press,2.8,.7],
