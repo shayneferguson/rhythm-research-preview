@@ -14,8 +14,6 @@ for(let i=0;i<44000;i++){
 let tex=grit.toDataURL()
 let paper=document.createElement('style')
 paper.textContent=`
-.dark #pigment{filter:brightness(.67) saturate(.73) !important}
-.dark #evening{opacity:.52!important;mix-blend-mode:multiply}
 #street .aim{touch-action:none}
 `
 document.head.append(paper)

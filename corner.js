@@ -9,7 +9,7 @@ function bind(id,fn){
 }
 function palette(on){
  document.body.classList.toggle('dark',on)
- document.querySelector('[name=theme-color]').content=on?'#414846':'#eee9d9'
+ document.querySelector('[name=theme-color]').content=on?'#53687b':'#eee9d9'
 }
 const variant=new URLSearchParams(location.search).get('time')
 const hour=new Date().getHours()
@@ -286,7 +286,7 @@ const soundscape=(()=>{
  }
  function interact(e){
   const target=e.target.closest('#street')
-  if(!target||e.target.closest('#mast028')||e.target.id==='mailbox-art'||e.target.id==='newsbox-art')return
+  if(!target||e.target.id==='pet028'||e.target.closest('#mast028')||e.target.id==='mailbox-art'||e.target.id==='newsbox-art')return
   const hot=e.target.closest('.hit,.box')
   if(!hot){
    const sky=e.target.closest('#sky028')
@@ -498,7 +498,7 @@ window.addEventListener('keydown',e=>{
  const set=(n,k,v)=>{if(n.getAttribute(k)!==String(v))n.setAttribute(k,v)}
  const tr=(n,x)=>set(n,'transform',x)
  const d=(n,x)=>set(n,'d',x)
- const drip=svg($('wet028'),'path',{fill:'#dddcc8',stroke:'#343630','stroke-width':1.25,d:'M0 0Q-1 4 -3 7C-6 14 6 14 3 7Z'})
+ const drip=svg($('wet028'),'path',{fill:'url(#dripGlass)',stroke:'none',d:'M0 0Q-1 4 -3 7C-6 14 6 14 3 7Z'})
  const ripple=svg($('wet028'),'ellipse',{cx:137,cy:218,fill:'none',stroke:'#dad7bf','stroke-width':1.5})
  const vapor=svg($('vapor028'),'g',{id:'winter-air',fill:'#cfcec1'})
  const wisps=[0,1].map(()=>svg(vapor,'path',{}))
@@ -530,10 +530,10 @@ window.addEventListener('keydown',e=>{
  function water(t){
   const fall=clamp((t-1.5)/.33),size=ease(t/1.5)
   tr(drip,`translate(137 ${125+82*fall*fall}) scale(${size} ${size*(1+.3*fall)})`)
-  set(drip,'opacity',fall===1?0:.88)
+  set(drip,'opacity',fall===1?0:.58)
   const ring=clamp((t-1.83)/.52)
   set(ripple,'rx',3+12*ring);set(ripple,'ry',1+2*ring)
-  set(ripple,'opacity',ring>0?.6*(1-ring):0)
+  set(ripple,'opacity',ring>0?.36*(1-ring):0)
  }
  function steam(t){
   wisps.forEach((w,i)=>{
@@ -555,32 +555,130 @@ window.addEventListener('keydown',e=>{
  }
  // A single playhead moves from the overhead wires down to the street.
  // The bend builds toward the tip while the root stays on the box.
- function tail(t){
-  const bend=ease((t-3.12)/.62)*ease((4.86-t)/1.01)
-  const tip=ease((t-3.24)/.65)*ease((5.04-t)/1.09)
-  const x=-43*tip,y=-30*tip,b=-18*bend
-  const pt=(u,v)=>[u+x,v+y].join(' ')
-  const shape=`M281 278 Q${268+b} 341 ${pt(211,367)} C${pt(159,391)} ${pt(176,459)} ${pt(232,455)} Q${pt(257,457)} ${pt(282,426)} Q${342+b} 382 355 288 Q320 314 281 278Z`
-  d($('tailFur'),shape)
-  d($('tailShade'),shape)
-  tr($('tailShade'),'translate('+(-2+10*tip)+' '+(46+6*tip)+')')
-  d($('tailSweep'),`M310 307 Q${289+b} 359 ${pt(222,394)}`)
-  d($('tailGlints'),`M${pt(205,388)}q13 -9 24 -11M${pt(240,392)}Q${277+b} 361 291 337M${pt(234,412)}l20 -16`)
-  d($('tailInk'),`M335 301Q${327+b} 368 ${pt(261,419)}M${pt(225,429)}q45 -32 58 -60M${pt(198,402)}l17 -12`)
+ // One purr voice, with a short release even when the pointer crosses out and back.
+ const pet=$('pet028')
+ let hovering=false,held=false,expiry,voice,volume,decodedPet,release,gesture=0
+ let responseFrame,elapsed=4,lastPet=0,restTime=0
+ function answer(now){
+  if(reduced.matches||document.hidden)return
+  elapsed+=Math.min(.05,Math.max(0,(now-lastPet)/1000))
+  lastPet=now
+  tail(restTime)
+  if(elapsed<3.6)responseFrame=requestAnimationFrame(answer)
  }
+ function respond(){
+  if(reduced.matches||elapsed<3.6)return
+  elapsed=0;lastPet=performance.now()
+  responseFrame=requestAnimationFrame(answer)
+ }
+ function petLevel(){
+  if(!volume)return
+  const t=ctx.currentTime,g=volume.gain,v=g.value
+  g.cancelScheduledValues(t);g.setValueAtTime(v,t)
+  g.linearRampToValueAtTime(audio.paused?.48:.29,t+.34)
+ }
+ function stopPet(){
+  gesture++
+  if(!voice)return
+  const t=ctx.currentTime,g=volume.gain,v=g.value
+  g.cancelScheduledValues(t);g.setValueAtTime(v,t)
+  g.linearRampToValueAtTime(0,t+.42)
+  const old=voice
+  clearTimeout(release)
+  release=setTimeout(()=>{if(old===voice){voice.stop();voice.disconnect();volume.disconnect();voice=volume=null}},480)
+ }
+ async function purr(){
+  if(onCall||document.hidden)return
+  const token=++gesture
+  clearTimeout(release)
+  try{
+   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
+   wakeMixer()
+   if(voice){petLevel();return}
+   if(!decodedPet)decodedPet=fetch('purr.mp3').then(r=>{if(!r.ok)throw Error('Purr unavailable');return r.arrayBuffer()}).then(b=>ctx.decodeAudioData(b))
+   const sound=await decodedPet
+   if(token!==gesture||document.hidden||onCall)return
+   voice=ctx.createBufferSource();volume=ctx.createGain()
+   voice.buffer=sound;voice.loop=true;volume.gain.value=0
+   voice.connect(volume);volume.connect(ctx.destination)
+   voice.start();petLevel()
+  }catch{decodedPet=null}
+ }
+ function leavePet(){
+  hovering=held=false;clearTimeout(expiry);stopPet()
+ }
+ pet.addEventListener('pointerenter',e=>{
+  if(e.pointerType!=='mouse'||hovering||onCall)return
+  hovering=true;respond();purr()
+ })
+ pet.addEventListener('pointerleave',e=>{if(e.pointerType==='mouse')leavePet()})
+ bind('pet028',()=>{
+  if(onCall)return
+  respond();purr()
+  if(!hovering){
+   held=true;clearTimeout(expiry)
+   expiry=setTimeout(leavePet,5500)
+  }
+ })
+ document.addEventListener('pointerdown',e=>{if(e.target!==pet&&(held||hovering))leavePet()},true)
+ for(const ev of ['play','pause','ended'])audio.addEventListener(ev,()=>{if(held||hovering)petLevel()})
+ window.addEventListener('blur',leavePet)
+ window.addEventListener('pagehide',leavePet)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)leavePet()})
+ reduced.addEventListener('change',()=>{cancelAnimationFrame(responseFrame);elapsed=4;tail(0)})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(responseFrame);elapsed=4;tail(restTime)}})
+ function tail(t){
+  restTime=t
+  const greet=u=>pulse(u,.04,.69,1.61)-.30*pulse(u,1.21,1.85,2.56)+.105*pulse(u,2.06,2.58,3.32)
+
+  // The turn starts higher up the tail and reaches the tip a moment later.
+  const wave=u=>pulse(u,0,.49,1.08)-.22*pulse(u,.68,1.2,1.94)+.045*pulse(u,1.48,1.91,2.44)
+  // Three articulated arcs, each with a delayed response, keep the tail length constant.
+  const pts=[[316,277]]
+  for(let j=0;j<12;j++){
+   const u=j/11,reply=greet(elapsed-u*.19)
+   const a=(14+41*u+(1+18*u*u)*wave(t-u*.17)*(1-Math.abs(reply))+(5+37*u)*reply)*Math.PI/180
+   const [x,y]=pts[j]
+   pts.push([x-14*Math.sin(a),y+14*Math.cos(a)])
+  }
+  const line=(offset,start,end)=>pts.slice(start,end).map(([x,y],i)=>{
+   const [a,b]=pts[start+i+1]||pts[start+i-1]
+   const z=(start+i===12?-1:1)*offset/14
+   return (i?'L':'M')+(x+z*(b-y))+' '+(y-z*(a-x))
+  }).join('')
+  const shape=line(0,0,13)
+  d($('tailFur'),shape);d($('tailShade'),shape)
+  tr($('tailShade'),'translate(2 '+(37+5*wave(t)+5*greet(elapsed))+')')
+  d($('tailSweep'),line(-13,0,12))
+  d($('tailGlints'),line(-22,1,13))
+  d($('tailInk'),line(26,0,12))
+ }
+ function pulse(t,a,b,c){return ease((t-a)/(b-a))*ease((c-t)/(c-b))}
  tail(0)
  function cat(t){
-  if(t>=3.12)tail(t)
-  const blink=ease(t/.22)*ease((.84-t)/.47)
+  tail(t-3.04)
+  const reach=ease((t-.64)/1.06)*ease((2.93-t)/.82)
+  const toes=ease((t-.83)/.8)*ease((2.88-t)/.7)
+  const dx=-40*reach-9*toes,dy=-dx*.285
+  set($('reach028'),'visibility',reach>0?'visible':'hidden');set($('reach028'),'opacity',ease(reach/.23))
+  tr($('paw028'),'translate('+dx+' '+dy+') rotate('+(-4*toes)+' 186 249)')
+  d($('forearm028'),'M'+(175+dx)+' '+(228+dy)+' Q207 217 263 209L267 242Q230 249 '+(184+dx)+' '+(272+dy)+'Z')
+  const lean=ease((t-5.95)/.94)*ease((9.14-t)/1.05)
+  const lick=pulse(t,6.89,7.15,7.46)+pulse(t,7.58,7.82,8.12)
+  const dip=pulse(t,6.76,7.1,7.48)+pulse(t,7.48,7.79,8.2)
+  set($('head028'),'visibility',lean>0?'visible':'hidden')
+  tr($('nod028'),'translate('+(-6*lean)+' '+(-9*lean+2*dip)+') rotate('+(-10*lean-3*dip)+' 408 143)')
+  d($('groom028'),lick>.01?'M331 169Q340 171 349 168Q345 '+(172+15*lick)+' '+(331-6*lick)+' '+(171+13*lick)+'Q325 177 331 169Z':'')
+  const blink=Math.max(ease(t/.22)*ease((.84-t)/.47),ease((t-6.28)/.5)*ease((8.85-t)/.63))
   set($('catLids'),'opacity',ease(blink/.58))
   tr($('catLids'),'translate(0 '+(-9*(1-blink))+')')
-  const u=t-1.86
+  const u=t-5.38
   const flick= -15*ease(u/.12)*ease((.41-u)/.29)+2.3*ease((u-.33)/.11)*ease((.65-u)/.21)
   set($('earLift'),'visibility',Math.abs(flick)>.05?'visible':'hidden')
   tr($('earTurn'),'rotate('+flick+' 295 83)')
  }
  const cues=[
-  [cat,5.1,.85],
+  [cat,9.45,.85],
   [wires,3.2,.32],[swing,5.4,.45],[bill,2.9,.52],[press,2.8,.7],
   [steam,7.4,0]
  ]
@@ -605,7 +703,7 @@ window.addEventListener('keydown',e=>{
   }else{
    const [fn,length,pause]=cues[index]
    if(fn===swing&&t<0&&t+dt>=0)soundscape.wind()
-   t+=dt
+   t+=fn===cat&&t>=0?Math.min(dt,.05):dt
    if(t<0)wait=-t
    else{
     fn(Math.min(length,t))

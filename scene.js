@@ -1,8 +1,6 @@
 ;(()=>{
 const el=id=>document.getElementById(id),street=el('street'),ns=street.namespaceURI
 const clips={
- boot0:'M462 216L463 207L477 199L478 180L493 179L505 202L472 224L461 223Z',
- boot1:'M473 245L483 219L495 222L499 230L517 245L520 262L504 261Z',
  tag:'M409.79 280.21L417.09 279.79L425.00 279.58L430.62 281.15L438.43 284.48L436.98 289.17L437.91 300.62L438.86 304.79L438.86 310.21L440.73 324.58L442.61 332.50L441.77 332.81L438.64 331.35L438.23 327.50L436.57 330.10L433.02 324.48L431.36 329.90L430.11 330.83L428.86 328.23L427.91 334.90L426.57 338.23L425.73 327.71L423.96 323.44L422.82 327.08L422.29 333.54L421.14 324.17L419.38 321.46L417.39 324.79L415.11 325.00L414.16 328.33L412.39 328.65L410.62 333.65L412.50 323.33L412.61 312.71L411.88 299.90L410.52 287.71Z',
 }
 const cut=(name,id=name+'028')=>{
@@ -74,17 +72,20 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
 <g id="tail028" transform="scale(.52083333) translate(840 820) scale(.166666667)" pointer-events="none">
  <defs>
   <linearGradient id="tailFade" gradientUnits="userSpaceOnUse" x1="0" y1="278" x2="0" y2="354"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient>
-  <mask id="tailBlend" maskUnits="userSpaceOnUse" x="100" y="260" width="300" height="270"><path fill="url(#tailFade)" d="M100 260H400V530H100Z"/></mask>
+  <mask id="tailBlend" maskUnits="userSpaceOnUse" x="35" y="260" width="365" height="270"><path fill="url(#tailFade)" d="M35 260H400V530H35Z"/></mask>
   <linearGradient id="fur028" x1="0" y1=".8" x2=".84" y2=".1"><stop stop-color="#111619"/><stop offset=".56" stop-color="#202424"/><stop offset="1" stop-color="#191c1d"/></linearGradient>
  </defs>
- <g mask="url(#tailBlend)"><path fill="#ba692f" opacity=".65" d="M267 313L342 342L313 404L269 470L247 487L189 458L171 417L185 380L230 352Z"/>
- <path fill="#d17b35" opacity=".38" d="M179 413L201 391L205 420L263 394L281 420L260 464L227 454L217 472L185 443Z"/>
- <path id="tailShade" fill="#32271e" opacity=".27"/>
- <path id="tailFur" fill="url(#fur028)" opacity=".94" stroke="#151719" stroke-width="5" stroke-linejoin="round"/>
+ <g mask="url(#tailBlend)">
+ <path d="M265 291L356 325L316 401L280 451L254 471L204 468L178 445L175 390L212 358Z" fill="#bc6d31"/>
+ <path d="M185 386L207 366L236 359L201 377L188 418L207 456L193 451L182 435ZM276 358L306 340L295 387L296 365ZM212 429L248 410L234 434Z" fill="#e1984a" opacity=".52"/>
+ <path d="M256 296L352 334M296 406L301 392L314 378" fill="none" stroke="#3c2c21" stroke-width="8"/>
  <g fill="none" stroke-linecap="round">
-  <path id="tailSweep" stroke="#53534b" stroke-width="22" opacity=".33"/>
-  <path id="tailGlints" stroke="#797364" stroke-width="5" opacity=".44"/>
-  <path id="tailInk" stroke="#101314" stroke-width="5" opacity=".48"/></g>
+  <path id="tailShade" stroke="#32271e" stroke-width="91" opacity=".26"/>
+  <path id="tailFur" stroke="#171a1a" stroke-width="92"/>
+  <path id="tailSweep" stroke="#484946" stroke-width="33" opacity=".54"/>
+  <path id="tailGlints" stroke="#8b8270" stroke-width="6" opacity=".44" stroke-dasharray="11 27 26 25"/>
+  <path id="tailInk" stroke="#0a1011" stroke-width="8" opacity=".6" stroke-dasharray="44 13 57 22"/>
+ </g>
  </g>
 </g>
 <g transform="scale(.52083333) translate(620 776) scale(.285714286)" pointer-events="none">
@@ -102,6 +103,21 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
    <g id="catBreath"><image data-paint="" x="-2170" y="-2869" width="3584" height="5376"/></g>
   </g>
  </g>
+ <defs>
+  <clipPath id="headCut"><path d="M211 -24H437L462 77Q431 95 418 139L391 152L375 168Q349 182 309 182L285 188L235 197L208 177Z"/></clipPath>
+  <clipPath id="pawCut"><path d="M150 257Q146 227 176 220L224 216L244 205Q261 191 273 197L325 213L251 248L218 261Q193 284 173 279Q151 276 150 257Z"/></clipPath>
+ </defs>
+ <g id="reach028" visibility="hidden">
+  <path id="forearm028" fill="#15191a"/>
+  <g id="paw028" clip-path="url(#pawCut)">
+   <image data-paint="" x="-2170" y="-2716" width="3584" height="5376"/>
+  </g>
+ </g>
+ <g id="nod028">
+  <g id="head028" clip-path="url(#headCut)" visibility="hidden">
+   <image data-paint="" x="-2170" y="-2716" width="3584" height="5376"/>
+  </g>
+  <path id="groom028" fill="#a46d59"/>
  <g id="earLift" visibility="hidden">
   <path d="M249 23H316L319 61Q289 67 273 106L251 97Z" fill="#faeddb"/>
   <clipPath id="earEdge"><path d="M275 106Q253 62 259 34Q262 19 315 65L308 80L289 92Z"/></clipPath>
@@ -111,8 +127,7 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
   <path d="M297 118Q310 118 326 125L325 137L298 134ZM354 119Q370 107 390 106L386 120L357 132Z"/>
   <path d="M298 124Q311 131 325 129M356 125Q375 124 388 111" stroke="#0d0f0e" stroke-width="3.5" fill="none"/>
  </g>
-</g>
-<path fill="#faeddb" d="M461 201L478 197L478 179L495 179L509 201L502 217L521 244V266L469 256L473 225L460 224Z"/>
+</g></g>
 <defs>
 <linearGradient id="doveBody" x1=".2" y1=".1" x2=".46" y2=".96"><stop stop-color="#252628"/><stop offset=".5" stop-color="#44443b"/><stop offset="1" stop-color="#141817"/></linearGradient>
 <linearGradient id="doveWing" x1=".62" y1=".1" x2=".2" y2=".9"><stop stop-color="#585447"/><stop offset=".35" stop-color="#393b34"/><stop offset="1" stop-color="#1a1c1a"/></linearGradient>
@@ -140,9 +155,18 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
 <path d="M397 145L412 139M398 151L407 146M420 158Q428 163 431 174" stroke="#787268" fill="none" stroke-width="1.2"/>
 <circle cx="397" cy="129" r="2.5" fill="#111513"/><circle cx="396.7" cy="128.5" r="1.3" fill="#e3ceae"/>
 </g></g>
-<path fill="#faeddb" d="M479 151L494 151L498 197H478Z"/>
-<g id="sneaks028"><g id="shoe0028"><path d="M488 149L482 188M490 149L490 189" stroke="#493f35" fill="none"/>${cut('boot0')}</g>
-<g id="shoe1028"><path d="M489 149Q480 176 490 225M491 149L495 225" stroke="#33332d" fill="none"/>${cut('boot1')}</g></g>
+<defs>
+ <linearGradient id="paperEdge" x1="0" x2="0" y1="153" y2="273" gradientUnits="userSpaceOnUse">
+  <stop stop-color="white" stop-opacity="0"/><stop offset=".075" stop-color="white"/>
+  <stop offset=".91" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+ </linearGradient>
+ <mask id="shoeMotion" maskUnits="userSpaceOnUse" x="451" y="153" width="81" height="121">
+  <path d="M472 153H502Q501 175 510 199T530 259V273H470L455 226Q452 210 463 194T472 153Z" fill="url(#paperEdge)"/>
+ </mask>
+</defs>
+<g id="sneaks028" mask="url(#shoeMotion)" visibility="hidden">
+ <g id="originalHighTops"><image data-paint="" width="533.333" height="800"/></g>
+</g>
 <g transform="translate(257 490) scale(1.13) translate(-423 -302)"><g id="tag028">
 ${cut('tag','flyerPaper')}
 <g transform="translate(394.79167 267.70833) scale(.10416667)">
@@ -168,7 +192,6 @@ ${cut('tag','flyerPaper')}
 <g fill="none" stroke="#f9e4ad" stroke-width=".7">${[308,329].map((x,i)=>'<g transform="translate('+x+' '+(i?670:673)+') scale(1 .62)"><path id="hub'+i+'" d="M-3 0H3M0 -3V3"/></g>').join('')}</g>
 <rect id="shadow028" width="534" y="610" height="200" fill="url(#sun028)"/>
 </g>
-<rect id="evening" x="-300" y="-500" width="1200" height="2000" fill="#10253c" opacity="0"/>
 <g id="wet028" transform="translate(-4 507) scale(.78 .8)"></g>
 <g id="vapor028" transform="translate(-3 -126) scale(.53)"></g>
 <g id="plate028" transform="translate(355 270) rotate(4)">
@@ -200,6 +223,19 @@ ${cut('tag','flyerPaper')}
 <g stroke="#292923" fill="none" stroke-linejoin="round" stroke-linecap="square"><g id="backInk"></g><g id="nextInk"></g></g>
 </g></g>
 <path d="M158 135L199 143L197 197L157 190Z" fill="#232823"/>
+<defs>
+<linearGradient id="blueHour" gradientUnits="userSpaceOnUse" x1="0" y1="-120" x2="0" y2="800" color-interpolation="sRGB">
+ <stop stop-color="#425d80"/><stop offset=".24" stop-color="#57759b"/>
+ <stop offset=".52" stop-color="#8496ab"/><stop offset=".71" stop-color="#b6acae"/>
+ <stop offset=".8" stop-color="#d7bba8"/><stop offset=".85" stop-color="#a9a0a2"/>
+ <stop offset="1" stop-color="#6c7e97"/>
+</linearGradient>
+<linearGradient id="dripGlass" x1=".12" y1=".08" x2=".82" y2=".89">
+ <stop stop-color="#c6dbd6" stop-opacity=".3"/><stop offset=".54" stop-color="#fff9df"/>
+ <stop offset="1" stop-color="#a5bcb7" stop-opacity=".56"/>
+</linearGradient>
+</defs>
+<rect id="evening" x="-300" y="-500" width="1200" height="2000" fill="url(#blueHour)" opacity="0" pointer-events="none"/>
 <g id="meter028" transform="matrix(.69 .131 -.02 .811 10 -226)"></g>
 </g>
 
@@ -245,8 +281,12 @@ window.pair028=(t,l,r,a,s)=>{
 window.motion028=(k,v,z)=>{
  if(k==='bill')tr('tag028','translate(423 279) skewX('+(-4*v)+') scale(1 '+(1-.085*v)+') translate(-423 -279)')
  if(k==='page'){el('curl028').setAttribute('d',v<.03?'':'M412 548q-2 '+(13-8*v)+' -15 18L412 565Z')}
- if(k==='wire'){tr('sneaks028','translate(0 '+v+')');el('birdWire').setAttribute('d','M185 130Q350 '+(193+2*v)+' 518 203')}
- if(k.startsWith('shoe'))tr(k+'028','rotate('+v+' 489 149) rotate('+z+' 489 '+(k==='shoe0'?185:224)+')')
+ if(k==='wire')el('birdWire').setAttribute('d','M185 130Q350 '+(193+2*v)+' 518 203')
+ if(k==='shoe0'){
+  const angle=v*.66
+  el('sneaks028').setAttribute('visibility',Math.abs(angle)<.01?'hidden':'visible')
+  tr('originalHighTops','rotate('+angle+' 490 150)')
+ }
  if(k==='reels')for(let i of [0,1])tr('hub'+i,'rotate('+v+')')
  if(k==='sun')el('shadow028').setAttribute('opacity',Math.min(1,Math.abs(v-12)/6))
 }
@@ -375,6 +415,9 @@ const newsbox=mailbox.cloneNode(false)
 newsbox.id='newsbox-art'
 newsbox.setAttribute('d','M319 403H505V671H325L319 640Z')
 target.append(newsbox)
+const catTarget=document.createElementNS(ns,'path')
+for(const [key,value] of Object.entries({id:'pet028',class:'aim',tabindex:0,role:'button','aria-label':'Pet the cat and hear it purr',d:'M333 451Q331 433 354 428L354 405L390 401L418 408Q453 409 466 429Q481 438 469 472L459 475L451 468L449 451L420 444L369 454Z'}))catTarget.setAttribute(key,value)
+target.append(catTarget)
 hot('side',269,650,111,70,null,'Play Side B')
 hot('leak',18,514,98,179,4,'Play The Leak')
 hot('plateTap',355,270,165,81,'toggle','Play or pause',4)
