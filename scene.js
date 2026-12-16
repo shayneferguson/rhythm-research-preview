@@ -42,7 +42,7 @@ const lamp=glass.map(([d,x,y,hue,core,gain,hot],i)=>{
 street.insertAdjacentHTML('beforeend',`<defs>
 
 ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/></clipPath>').join('')}
-<linearGradient id="sun028"><stop stop-color="#37414a" stop-opacity=".11"/><stop offset="1" stop-color="#ffdc96" stop-opacity="0"/></linearGradient>
+<linearGradient id="sun028"><stop stop-color="#37414a" stop-opacity="0"/><stop offset=".16" stop-color="#37414a" stop-opacity=".08"/><stop offset="1" stop-color="#ffdc96" stop-opacity="0"/></linearGradient>
 </defs>
 <g id="art028">
 <g id="paint028" opacity="1"><g id="pigment">
@@ -72,6 +72,28 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
 <svg id="bottom028" width="533.333" y="729.85" viewBox="0 730 533.333 70" preserveAspectRatio="none"><image data-paint="" width="533.333" height="800"/></svg>
 <svg width="533.333" height="730.9"><image id="wash028" data-paint="" width="533.333" height="800"/></svg>
 </g></g>
+<!-- Clean paper between the silhouettes, in coordinates of the corner painting. -->
+<defs>
+ <linearGradient id="distancePaper" x2="0" y2="1">
+  <stop stop-color="#fbeedb" stop-opacity="0"/><stop offset=".42" stop-color="#fbeedb"/><stop offset=".964" stop-color="#fbeedb"/><stop offset="1" stop-color="#fbeedb" stop-opacity="0"/>
+ </linearGradient>
+ <path id="skyGaps" fill-rule="evenodd" d="
+ M-40 -40L106 -140L280 -178L320 -180L257 -109L231 -7L256 18L294 22L319 28L318 36L275 71L251 136L166 148L134 160L132 175L96 201L72 226L53 266L60 303L68 303L67 327L71 332L54 564L57 580L61 583L50 719L44 739L38 754L42 771L51 773L47 814H-40Z
+ M81 579L106 579L102 641L86 659L76 673Z
+ M261 329L307 305L304 384L264 382Z
+ M340 249L395 208L384 253L386 284L391 289L394 341L398 352L396 364L358 369L348 386L348 420L357 446L412 444L418 460L417 558L411 542L392 513L369 503L321 495L315 490L321 431L325 369L329 307Z
+ M530 456L553 436L623 423L641 409L652 384L687 382L693 430L660 449L655 463L614 481L609 527L608 652L603 747L613 766L630 778L630 813L601 813L583 782L566 772L551 718L541 663L535 573L539 547L530 491Z
+ M862 293L1070 274L1070 813L958 813L953 739L948 634L943 538L943 492L908 474L901 455L881 439L867 419L861 386Z
+ M249 773L286 774L285 812L248 812Z
+ M330 777L389 766L390 789L377 811L330 811Z
+ M210 632L224 624L221 699L211 688Z
+ M215 771L222 766L222 810L215 809Z"/>
+</defs>
+<g id="quietSky" pointer-events="none" aria-hidden="true" transform="scale(.52083333) translate(0 390)">
+ <path fill="url(#distancePaper)" d="M-4300 443H-18V819H-4300ZM1040 443H5400V819H1040Z"/>
+ <use href="#skyGaps" fill="#fbeedb"/>
+ <use href="#skyGaps" fill="url(#papergrit)" opacity=".56"/>
+</g>
 <g id="wideFinish" display="none" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
  <defs>
   <linearGradient id="westLead" gradientUnits="userSpaceOnUse" x1="-610" x2="222" y1="0" y2="0">
@@ -235,7 +257,7 @@ ${cut('tag','flyerPaper')}
 
 <path id="curl028" fill="#dfccac" stroke="#544637" stroke-width=".7"/>
 <g fill="none" stroke="#f9e4ad" stroke-width=".7">${[308,329].map((x,i)=>'<g transform="translate('+x+' '+(i?670:673)+') scale(1 .62)"><path id="hub'+i+'" d="M-3 0H3M0 -3V3"/></g>').join('')}</g>
-<rect id="shadow028" width="534" y="610" height="200" fill="url(#sun028)"/>
+<rect id="shadow028" width="534" y="633" height="177" fill="url(#sun028)"/>
 </g>
 <g id="wet028" transform="translate(-4 507) scale(.78 .8)"></g>
 <g id="vapor028" transform="translate(-3 -126) scale(.53)"></g>
