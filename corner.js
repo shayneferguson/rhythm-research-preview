@@ -145,7 +145,43 @@ async function pickUpLine(){
   }
  }
 }
-$('keys').addEventListener('pointerdown',e=>{if(e.target.closest('button'))cutLine()})
+// Short DTMF pulse plus a quiet switch contact. Separate from the tape fader.
+const keyBuffers=new Map()
+let lastTone=null
+function soundKey(k){
+ if(!ctx||ctx.state==='closed'||returning||!dial.open)return
+ const slot='123456789*0#'.indexOf(k)
+ if(slot<0)return
+ wakeMixer()
+ if(!keyBuffers.has(k)){
+  const row=[697,770,852,941][Math.floor(slot/3)],col=[1209,1336,1477][slot%3]
+  const rate=ctx.sampleRate,clip=ctx.createBuffer(1,Math.ceil(.131*rate),rate)
+  const samples=clip.getChannelData(0)
+  for(let i=0;i<samples.length;i++){
+   const t=i/rate,phase=2*Math.PI*t
+   const env=Math.max(0,Math.min(1,(t-.006)/.005,(.107-t)/.012))
+   const contact=u=>u<0?0:Math.exp(-225*u)*(.061*Math.sin(2*Math.PI*478*u)+.033*Math.sin(2*Math.PI*2210*u))
+   samples[i]=env*(.048*Math.sin(row*phase)+.057*Math.sin(col*phase))+contact(t)+.52*contact(t-.106)
+  }
+  keyBuffers.set(k,clip)
+ }
+ const t=ctx.currentTime
+ if(lastTone){
+  lastTone.gain.gain.linearRampToValueAtTime(0,t+.004)
+  lastTone.source.stop(t+.005)
+ }
+ const source=ctx.createBufferSource(),gain=ctx.createGain()
+ source.buffer=keyBuffers.get(k)
+ gain.gain.setValueAtTime(1,t)
+ source.connect(gain).connect(ctx.destination)
+ source.onended=()=>{
+  source.disconnect();gain.disconnect()
+  if(lastTone?.source===source)lastTone=null
+ }
+ lastTone={source,gain}
+ source.start(t)
+}
+
 for(const ev of ['pointerdown','touchend','keydown'])document.addEventListener(ev,wakeMixer,true)
 audio.addEventListener('play',wakeMixer)
 window.addEventListener('pagehide',releaseLine)
@@ -153,7 +189,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden)releaseLine()
  else wakeMixer()
 })
-function key(k){if(returning)return;cutLine();$('hint').textContent='';
+function key(k,sound=true){if(returning)return;cutLine();if(sound)soundKey(k);$('hint').textContent='';
  if(k==='*')digits=digits.slice(0,-1)
  else if(k==='#')digits=''
  else digits+=k
@@ -166,9 +202,16 @@ function key(k){if(returning)return;cutLine();$('hint').textContent='';
  }
 }
 for(let k of '123456789*0#'){
- const b=document.createElement('button');b.textContent=k;if(k==='*'||k==='#')b.setAttribute('aria-label',k==='*'?'Delete last digit':'Clear number');b.onclick=()=>key(k);$('keys').append(b)
+ const b=document.createElement('button');b.textContent=k;if(k==='*'||k==='#')b.setAttribute('aria-label',k==='*'?'Delete last digit':'Clear number');let sounded=false
+ b.onpointerdown=e=>{
+  if(e.button!==0||returning)return
+  cutLine();soundKey(k);sounded=true
+ }
+ b.onpointercancel=()=>{sounded=false}
+ b.onclick=e=>{key(k,!sounded||e.detail===0);sounded=false}
+ $('keys').append(b)
 }
-dial.onkeydown=e=>{if(/^[0-9*#]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('*')}
+dial.onkeydown=e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;if(/^[0-9*#]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('*')}
 let returning=false,position=0,receiverFrame=0
 const reducedPhone=matchMedia('(prefers-reduced-motion:reduce)')
 const handset=$('dialHandset'),hook=$('dialHook'),flex=$('flex').children
@@ -223,7 +266,7 @@ window.addEventListener('resize',()=>{if(dial.open){measureCord();receiver(posit
 dial.querySelector('.close').onclick=()=>hangUp()
 bind('phone',()=>{
  if(dial.open)return
- key('#');$('hint').textContent=''
+ key('#',false);$('hint').textContent=''
  dial.showModal()
  pickUpLine()
  document.body.classList.add('offhook')
