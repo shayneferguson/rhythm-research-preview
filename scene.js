@@ -46,23 +46,38 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
 </defs>
 <g id="art028">
 <g id="paint028" opacity="1"><g id="pigment">
-<g id="panorama028">
-<image id="west028" x="-644" y="0" width="646" height="800" preserveAspectRatio="none"/>
-<image id="east028" x="531.333" y="0" width="669" height="800" preserveAspectRatio="none"/>
+<defs>
+ <linearGradient id="mergeX">
+  <stop stop-color="white" stop-opacity="0"/><stop offset=".034" stop-color="white"/>
+  <stop offset=".975" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+ </linearGradient>
+ <linearGradient id="mergeY" x2="0" y2="1">
+  <stop stop-color="white"/><stop offset=".974" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+ </linearGradient>
+ <mask id="bleedX" maskUnits="userSpaceOnUse" x="0" y="0" width="534" height="800">
+  <rect width="533.333" height="730" fill="url(#mergeX)"/>
+ </mask>
+ <mask id="bleedY" maskUnits="userSpaceOnUse" x="0" y="0" width="534" height="800">
+  <path fill="url(#mergeY)" d="M0 0H534V655L495 666L431 678L320 696L195 703H0Z"/>
+ </mask>
+ <linearGradient id="horizonBlend" x2="0" y2="1"><stop stop-color="#fbeedb"/><stop offset=".85" stop-color="#fbeedb"/><stop offset="1" stop-color="#fbeedb" stop-opacity="0"/></linearGradient>
+</defs>
+<g id="panorama028" display="none">
+ <image id="spread028" x="-1533.333" y="500" width="3600" height="300" preserveAspectRatio="none"/>
+ <rect x="-2500" width="5500" height="625" fill="url(#horizonBlend)"/>
+ <rect x="-2500" width="5500" height="600" fill="url(#papergrit)" opacity=".57"/>
 </g>
+<g id="centerFade"><g id="centerInk">
 <g id="top028"></g>
 <svg id="bottom028" width="533.333" y="729.85" viewBox="0 730 533.333 70" preserveAspectRatio="none"><image data-paint="" width="533.333" height="800"/></svg>
 <svg width="533.333" height="730.9"><image id="wash028" data-paint="" width="533.333" height="800"/></svg>
-<!-- Cast shadows follow the curvature of the timber, behind both plates. -->
-<g id="wideFinish" style="display:none">
-<image id="west-road028" x="-644" y="554" width="644.5" height="246" preserveAspectRatio="none"/>
-<image id="east-road028" x="532.833" y="554" width="667.5" height="246" preserveAspectRatio="none"/>
-<image id="road-road028" x="-.5" y="554" width="534.333" height="246" preserveAspectRatio="none"/>
-<g fill="none" stroke-linecap="round" stroke="#33302b">
-<path stroke-width="1.5" d="M-7 50Q-1 55 7 58M527 89L539 84"/>
-<path stroke-width=".81" d="M-5 138Q76 140 153 119L210 105M-6 145Q54 138 95 132Q147 124 218 106M-4 141L6 140M527 124L541 143M530 130L554 143M530 146L549 144"/>
-<path opacity=".8" stroke-width=".87" d="M534 14L511 32Q494 44 465 52M211 102l-2 5 6 3M204 104l1 4M88 131l2 3 7-4"/>
 </g></g>
+<g id="wideFinish" display="none" fill="none" stroke="#292a25" stroke-linecap="round">
+ <path stroke-width="1.45" d="M-160 -64Q-2 64 51 76M-1350 -291Q-492 170 -2 138Q81 140 153 119L210 105M484 105Q642 55 768 -43M485 135Q510 132 530 125Q798 167 1670 -148"/>
+ <path stroke-width=".83" d="M-882 -48Q-390 91 -9 145Q54 138 95 132Q147 124 218 106M-656 -85Q-178 185 -4 141L6 140M575 -22L511 32Q494 44 465 52M489 150L530 129Q731 213 1504 -109M516 151L530 146Q924 142 1561 -96"/>
+ <path stroke-width=".55" opacity=".78" d="M-190 119Q-84 140 -5 139L41 138M51 77L20 61L-11 38L-28 27M540 135L562 140L598 145"/>
+ <path stroke-width="1" d="M-109 131l-2 4 4 2 2-4 -3-2 -1 6m6-4 -1 3M527 127l4-4 2 5 -3 3 -3-6 7 2 4-2M594 143l-2 4 5-1 -1-3"/>
+</g>
 <g id="postShadows028" fill="#121716">
  <path opacity=".64" d="M398 349L438.3 351L438.4 362Q432 360 425 360.5L414 360L411 360.5L402 361L398 362Z"/>
  <path opacity=".68" d="M398 351L438.3 353L438.3 358Q417 356 398 358Z"/>
@@ -160,12 +175,14 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
   <stop stop-color="white" stop-opacity="0"/><stop offset=".075" stop-color="white"/>
   <stop offset=".91" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
  </linearGradient>
+ <clipPath id="lowShoeEdge"><path d="M479 220L491 221L502 221L511 236L526 252V265H470V235Z"/></clipPath>
  <mask id="shoeMotion" maskUnits="userSpaceOnUse" x="451" y="153" width="81" height="121">
-  <path d="M472 153H502Q501 175 510 199T530 259V273H470L455 226Q452 210 463 194T472 153Z" fill="url(#paperEdge)"/>
+  <path d="M488 153H495L509 191L531 252V273H466L452 223Q451 207 465 194L480 177Z" fill="url(#paperEdge)"/>
  </mask>
 </defs>
 <g id="sneaks028" mask="url(#shoeMotion)" visibility="hidden">
- <g id="originalHighTops"><image data-paint="" width="533.333" height="800"/></g>
+ <g id="originalHighTops"><image data-paint="" width="533.333" height="800"/>
+ <g clip-path="url(#lowShoeEdge)"><image id="lowShoe" data-paint="" width="533.333" height="800"/></g></g>
 </g>
 <g transform="translate(257 490) scale(1.13) translate(-423 -302)"><g id="tag028">
 ${cut('tag','flyerPaper')}
@@ -242,30 +259,30 @@ ${cut('tag','flyerPaper')}
 <g id="signal028">${lamp}</g>
 </g><g id="targets028"></g>`)
 const tr=(id,s)=>el(id).setAttribute('transform',s)
-let sides
+let sides,streetReady=false
 function wings(){
- if(!sides)sides=Promise.all(['west','east','west-road','east-road','road-road'].map(key=>new Promise(resolve=>{
-   const node=el(key+'028')
-   node.onload=node.onerror=resolve
-   node.setAttribute('href',key+'.webp')
- })))
+ if(!sides){
+  const n=el('spread028')
+  sides=new Promise(resolve=>{
+   n.onload=()=>{streetReady=true;fit028();resolve()}
+   n.onerror=()=>{console.warn('Street backdrop unavailable');resolve()}
+   n.setAttribute('href','street-floor.webp')
+  })
+ }
  return sides
 }
 window.fit028=()=>{
  const {width:w,height:h}=street.getBoundingClientRect()
  if(!w||!h)return
- const span=(800*w/h-533.333)/2
+ const span=(800*w/h-533.333)/2,wide=span>0&&streetReady
  if(span>0)wings()
- el('wideFinish').style.display=span>0?'':'none'
- const ww=Math.max(644,span+1),we=Math.max(667,span+1)
- el('west028').setAttribute('x',-ww)
- el('west028').setAttribute('width',ww+2)
- el('east028').setAttribute('width',we+2)
- el('west-road028').setAttribute('x',-ww)
- el('west-road028').setAttribute('width',ww+.5)
- el('east-road028').setAttribute('width',we+.5)
- el('evening').setAttribute('x',-ww)
- el('evening').setAttribute('width',ww+we+535)
+ for(const id of ['panorama028','wideFinish'])el(id).setAttribute('display',wide?'inline':'none')
+ for(const id of ['bottom028','top028','portraitRoad'])el(id)?.setAttribute('display',wide?'none':'inline')
+ for(const [id,mask] of [['centerFade','bleedX'],['centerInk','bleedY']])
+  el(id).setAttribute('mask',wide?'url(#'+mask+')':'none')
+ const reach=Math.max(667,span+2)
+ el('evening').setAttribute('x',-reach)
+ el('evening').setAttribute('width',reach*2+535)
  const scale=Math.min(1.095,Math.max(1,533.333*h/w/800)),height=Math.max(800,533.333*h/w/scale),extra=height-800,top=extra*.53;tr("art028","scale(1 "+scale+")");tr("targets028","scale(1 "+scale+")")
  street.setAttribute('viewBox','0 '+(-top*scale)+' 533.333 '+(height*scale))
  el('bottom028').setAttribute('height',70+extra-top)
@@ -283,9 +300,10 @@ window.motion028=(k,v,z)=>{
  if(k==='page'){el('curl028').setAttribute('d',v<.03?'':'M412 548q-2 '+(13-8*v)+' -15 18L412 565Z')}
  if(k==='wire')el('birdWire').setAttribute('d','M185 130Q350 '+(193+2*v)+' 518 203')
  if(k==='shoe0'){
-  const angle=v*.66
-  el('sneaks028').setAttribute('visibility',Math.abs(angle)<.01?'hidden':'visible')
-  tr('originalHighTops','rotate('+angle+' 490 150)')
+  const angle=v
+  el('sneaks028').setAttribute('visibility',Math.abs(angle)+Math.abs(z||0)<.01?'hidden':'visible')
+  tr('originalHighTops','rotate('+angle+' 490 146)')
+  tr('lowShoe','rotate('+(z||0)+' 496 221)')
  }
  if(k==='reels')for(let i of [0,1])tr('hub'+i,'rotate('+v+')')
  if(k==='sun')el('shadow028').setAttribute('opacity',Math.min(1,Math.abs(v-12)/6))

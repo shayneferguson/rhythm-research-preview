@@ -413,88 +413,59 @@ const soundscape=(()=>{
  return {action,relay,wind,levels}
 })()
 
-// One quarter per off-hook session. The coin can exit through only one chute.
-const coinChute=(()=>{
- const clips=new Map()
- let node,paidAt=Infinity,misses=0
- function render(kind){
-  if(clips.has(kind))return clips.get(kind)
-  const rate=ctx.sampleRate
-  const buf=ctx.createBuffer(1,Math.ceil(rate*({drop:.81,box:.46,tray:.59})[kind]),rate)
-  const y=buf.getChannelData(0)
-  let seed=1928
-  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/2147483648-1}
-  function noise(at,len,level,lo,hi){
-   let fast=0,slow=0
-   const a=1-Math.exp(-6.283*hi/rate),b=1-Math.exp(-6.283*lo/rate)
-   for(let j=0;j<len*rate;j++){
-    fast+=a*(rand()-fast);slow+=b*(fast-slow)
-    const x=j/(len*rate)
-    y[Math.round(rate*at)+j]+=level*(fast-slow)*Math.sin(Math.PI*x)*(.84+.16*Math.sin(33*x))
-   }
-  }
-  function strike(at,v,f,ring,metal){
-   const k=Math.round(at*rate)
-   for(let j=0;j<rate*.21&&j+k<y.length;j++){
-    const t=j/rate,w=t*2*Math.PI*f
-    const edge=Math.sin(w)+.52*Math.sin(1.704*w)+.23*Math.sin(2.37*w)
-    const body=Math.sin(2*Math.PI*488*t)+.65*Math.sin(2*Math.PI*817*t)
-    y[k+j]+=v*Math.min(1,3500*t)*(rand()*1.4*Math.exp(-530*t)+metal*edge*Math.exp(-t/ring)+(1-metal)*body*Math.exp(-87*t))
-   }
-  }
-  if(kind==='drop'){
-   strike(.004,.029,2310,.016,.63)
-   noise(.009,.138,.048,1580,7500)
-   strike(.149,.059,3130,.026,.78)
-   strike(.242,.049,2187,.022,.64)
-   noise(.265,.087,.021,570,3450)
-   strike(.368,.081,1470,.015,.26)
-   strike(.406,.025,1810,.011,.48)
-   strike(.546,.029,1270,.009,.36)
-   noise(.559,.24,.033,480,3100)
-  }else if(kind==='box'){
-   strike(.002,.051,1270,.009,.22)
-   noise(.035,.079,.029,620,3300)
-   strike(.128,.059,1940,.012,.48)
-   strike(.154,.041,2860,.015,.69)
-   strike(.201,.022,2680,.011,.58)
-  }else{
-   noise(.003,.095,.033,820,4600)
-   strike(.103,.055,1670,.022,.49)
-   strike(.19,.062,2890,.034,.8)
-   strike(.279,.034,3190,.026,.8)
-   strike(.326,.019,2830,.018,.64)
-   strike(.354,.011,2470,.01,.57)
-  }
-  for(let j=y.length-1;j>=0;j--){
-   y[j]+=.14*(y[j-Math.round(rate*.009)]||0)+.062*(y[j-Math.round(rate*.024)]||0)
-  }
-  clips.set(kind,buf);return buf
+// One mechanical ring per deliberate hover. Never queue a ring behind autoplay restrictions.
+const boothBell=(()=>{
+ const booth=$('phone')
+ let pending=0,serial=0,active,bytes,buffer
+ function load(){
+  if(!bytes)bytes=fetch('bell.mp3').then(r=>{
+   if(!r.ok)throw Error('Bell unavailable')
+   return r.arrayBuffer()
+  }).catch(()=>{bytes=null;return null})
+  return bytes
  }
+ window.addEventListener('street-ready',load,{once:true})
  function stop(){
-  if(!node)return
-  const t=ctx.currentTime
-  node.g.gain.setTargetAtTime(0,t,.003);node.s.stop(t+.018);node=null
+  serial++
+  clearTimeout(pending)
+  if(!active)return
+  const {source,gain}=active,t=ctx.currentTime
+  active=null
+  gain.gain.setTargetAtTime(0,t,.009)
+  source.stop(t+.05)
  }
- function play(kind,delay){
+ async function ring(ticket){
+  if(onCall||document.hidden||ticket!==serial)return
+  try{
+   if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)()
+   wakeMixer()
+   if(!buffer){
+    const data=await load()
+    if(!data||ticket!==serial)return
+    buffer=await ctx.decodeAudioData(data.slice(0))
+   }
+   if(ticket!==serial||onCall||document.hidden||ctx.state!=='running')return
+   const source=ctx.createBufferSource(),gain=ctx.createGain()
+   source.buffer=buffer
+   gain.gain.value=audio.paused ? .41 : .29
+   source.connect(gain).connect(ctx.destination)
+   source.onended=()=>{
+    source.disconnect();gain.disconnect()
+    if(active?.source===source)active=null
+   }
+   active={source,gain}
+   source.start()
+  }catch{stop()}
+ }
+ booth.addEventListener('pointerenter',e=>{
+  if(e.pointerType!=='mouse'||e.buttons||onCall||document.hidden)return
   stop()
-  const s=ctx.createBufferSource(),g=ctx.createGain()
-  s.buffer=render(kind)
-  s.connect(g).connect(ctx.destination)
-  s.onended=()=>{s.disconnect();g.disconnect();if(node?.s===s)node=null}
-  const t=ctx.currentTime+delay
-  node={s,g};s.start(t);return t
- }
- return {
-  insert(){const t=play('drop',.219);paidAt=t+.37;return t+.73},
-  hang(){
-   const paid=ctx&&ctx.currentTime>=paidAt
-   paidAt=Infinity;stop()
-   return paid
-  },
-  collect(){if(!document.hidden)play('box',.209)},
-  hide(){paidAt=Infinity;stop()}
- }
+  const ticket=serial
+  pending=setTimeout(()=>ring(ticket),115)
+ })
+ for(const name of ['pointerleave','pointerdown','pointercancel'])booth.addEventListener(name,stop)
+ window.addEventListener('blur',stop)
+ return {stop}
 })()
 
 async function pickUpLine(){
@@ -504,7 +475,7 @@ async function pickUpLine(){
   soundscape.levels()
   const awake=ctx.resume()
   cradleSound(false)
-  const squelchAt=coinChute.insert()
+  const squelchAt=ctx.currentTime+.16
   setBed(true)
   const response=await fetch('wire-'+(intercept+1)+'.mp3',{signal:pending.signal})
   if(!response.ok)throw Error('Call unavailable')
@@ -536,25 +507,24 @@ function wireState(active){
 function endWire(quiet=false){
  if(!onCall)return
  wireState(false)
- const paid=coinChute.hang()
  releaseLine()
  if(!quiet&&ctx&&!document.hidden){
   cradleSound(true)
-  if(paid)coinChute.collect()
  }
  soundscape.levels()
 }
 wireState(false)
 bind('phone',()=>{
+ boothBell.stop()
  if(onCall)return endWire()
  wireState(true)
  pickUpLine()
 })
 for(const ev of ['pointerdown','touchend','keydown'])document.addEventListener(ev,wakeMixer,true)
 audio.addEventListener('play',wakeMixer)
-window.addEventListener('pagehide',()=>{coinChute.hide();endWire(true)})
+window.addEventListener('pagehide',()=>{boothBell.stop();endWire(true)})
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){coinChute.hide();endWire(true)}
+ if(document.hidden){boothBell.stop();endWire(true)}
  else wakeMixer()
 })
 // Preserve focus for keyboard navigation, including on hybrid devices.
@@ -592,16 +562,42 @@ window.addEventListener('keydown',e=>{
   const sway=lift(t,3.2)*Math.sin(2.8*t)
   motion028("wire",sway)
  }
- function swing(t){
-  for(let i=0;i<2;i++){
-   const u=Math.max(0,t-i*.13)
-   const phase=u*(i?3.49:4.39)
-   const wind=ease(u/.40)*Math.exp(-.50*u)*ease((5.2-u)/1.55)
-   const angle=-(i?3.0:3.8)*wind*Math.sin(phase)
-   const lag=wind*(1.3*Math.sin(phase-.85)-angle*.35)
-   motion028("shoe"+i,angle,lag)
-  }
+ // The wind and the pointer share one pivot, with a smaller delayed turn at the eyelet.
+ let breeze=0,arc=0,twist=0,shoeFrame=0
+ function drawShoes(){
+  const room=1-Math.abs(breeze)/8
+  motion028('shoe0',breeze+room*arc,twist)
  }
+ function swing(t){
+  breeze=-2.508*ease(t/.40)*Math.exp(-.50*t)*ease((5.2-t)/1.55)*Math.sin(4.39*t)
+  drawShoes()
+ }
+ function restShoes(){
+  cancelAnimationFrame(shoeFrame)
+  shoeFrame=arc=twist=0
+  drawShoes()
+ }
+ function nudge(){
+  if(shoeFrame||document.hidden||reduced.matches)return
+  const start=performance.now()
+  function drift(now){
+   const t=(now-start)/1000
+   if(t>=5.6||document.hidden||reduced.matches)return restShoes()
+   const u=t-.08*(1-Math.exp(-t/.08))
+   const fade=ease((5.6-t)/1.15)
+   arc=6.35*Math.exp(-.79*u)*Math.sin(4.02*u)*fade
+   const v=Math.max(0,u-.15)
+   twist=2.65*ease(v/.16)*Math.exp(-.94*v)*Math.sin(4.55*v)*fade
+   drawShoes()
+   shoeFrame=requestAnimationFrame(drift)
+  }
+  shoeFrame=requestAnimationFrame(drift)
+ }
+ $('shoes').addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'||e.pointerType==='pen')nudge()})
+ $('shoes').addEventListener('click',nudge)
+ $('shoes').addEventListener('keydown',e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' '))nudge()})
+ reduced.addEventListener('change',restShoes)
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)restShoes()})
  function water(t){
   const fall=clamp((t-1.5)/.33),size=ease(t/1.5)
   tr(drip,`translate(137 ${125+82*fall*fall}) scale(${size} ${size*(1+.3*fall)})`)

@@ -42,13 +42,24 @@ sky+=ink('M245 -427L233 -42L240 0M276 5L431 -202M327 2L430 -60M375 1L394 -35M405
 sky+='<rect y="-420" width="534" height="421" opacity=".18" fill="url(#papergrit)"/></g>'
 $('top028').outerHTML=sky.replace('id="poles028"','id="top028"')
 $('bottom028').setAttribute('y','730')
-$('pigment').insertAdjacentHTML('beforeend','<rect y="730" width="534" height="600" fill="url(#papergrit)"/>')
+$('pigment').insertAdjacentHTML('beforeend','<g id="portraitRoad" '+($('wideFinish').getAttribute('display')==='none'?'':'display="none"')+'><rect y="730" width="534" height="600" fill="url(#papergrit)"/></g>')
+ // Keep the ink specks at the illustration's scale as the viewport widens.
+ const flecks=[[],[],[],[]]
+ let grainSeed=2028
+ function randomInk(){grainSeed=(Math.imul(1664525,grainSeed)+1013904223)>>>0;return grainSeed/4294967296}
+ for(let j=0;j<5600;j++){
+  const x=Math.floor(randomInk()*3000)-1240,y=Math.floor(randomInk()*170)+631
+  const dx=1+(randomInk()**3)*(y>700?6:3),dy=.18+randomInk()*.77
+  flecks[j%4].push('M'+x+' '+y+'l'+dx.toFixed(1)+' '+((randomInk()-.5)*1.7).toFixed(1)+' -'+(dx*.72).toFixed(1)+' '+dy.toFixed(1)+'Z')
+ }
+ $('panorama028').insertAdjacentHTML('beforeend',flecks.map((a,j)=>'<path fill="'+(j%2?'#201c14':'#fff4de')+'" opacity="'+(j<2?.29:.15)+'" d="'+a.join('')+'"/>').join(''))
+
 let road=''
 for(let i=0;i<1200;i++){
  const x=r(534),y=737+r(245)
  road+=ink('M'+x+' '+y+'l'+r(4)+' -'+r(1.4),r()>.48?'#fff4d8':'#211e18',.25+r(1.4),r(.59))
 }
-$('pigment').insertAdjacentHTML('beforeend',road)
+$('portraitRoad').insertAdjacentHTML('beforeend',road)
 function scars(x,y,w,h,N){
  let marks=''
  for(let i=0;i<N;i++){
