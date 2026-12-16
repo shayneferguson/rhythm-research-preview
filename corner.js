@@ -3,7 +3,6 @@ function dismissOutside(panel,close){
  // Native backdrops target their dialog. Require both ends of the gesture outside.
  let outside=false
  function background(e){
-  if(panel.id==='dial')return e.target===panel||e.target.classList.contains('instrument')
   if(e.target!==panel)return false
   const r=panel.getBoundingClientRect()
   return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom
@@ -17,6 +16,37 @@ function dismissOutside(panel,close){
   if(dismiss&&panel.open)close()
  })
 }
+// Rotate the rigid door around its fixed lower hinge, in the case's oblique projection.
+const swingDoor=(()=>{
+ const leaf=$('Door_leaf'),front=$('Pull_door_and_handle'),back=$('Door_back')
+ const rim=$('Door_lip'),handle=$('Pull_underside')
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+ let frame,position=0
+ function pose(p){
+  position=p;pose028(p)
+  const a=p*1.64,s=Math.sin(a),c=Math.cos(a)
+  const dx=.41*s,dy=c-.185*s
+  const x=11-228*dx,y=298-228*dy
+  leaf.setAttribute('transform',`matrix(1 0 ${dx} ${dy} ${-298*dx} ${298*(1-dy)})`)
+  front.style.display=dy>=0?'':'none'
+  back.style.display=dy<0?'':'none'
+  const depth=11*s
+  rim.setAttribute('d',p===0?'':`M${x} ${y}h196L207 298v${depth*.55}L${x+196} ${y+depth}h-196Z`)
+  handle.setAttribute('transform',`translate(${x} ${y+depth-2}) scale(1 ${s})`)
+  handle.style.display=dy<.10?'':'none'
+ }
+ return open=>{
+  cancelAnimationFrame(frame)
+  const from=position,to=open?1:0,start=performance.now(),duration=(open?400:315)*Math.abs(to-from)
+  function step(now){
+   const t=duration&&!reduced.matches?Math.min(1,Math.max(0,(now-start)/duration)):1
+   pose(from+(to-from)*t*t*(3-2*t))
+   if(t<1)frame=requestAnimationFrame(step)
+  }
+  step(start)
+ }
+})()
+
 function show(id,reply=false){
  const panel=$(id==='mail'?'letter':'paper')
  if(id==='mail') $('note').placeholder=reply?'Tell me about your project. Include a beat title or demo link if you have one.':'Send a message…'
@@ -26,14 +56,17 @@ function show(id,reply=false){
  }
  document.body.classList.add(id)
  panel.showModal()
+ if(id==='news')swingDoor(true)
   soundscape.action(id==='mail'?'mailIn':'pressIn',id==='mail'?-.4:.44)
 }
 for(const id of ['mail','news']){
+ if(id==='news'){
  const box=$(id)
  box.onclick=()=>show(id)
  box.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();if(!e.repeat)show(id)}}
+ }
  const panel=$(id==='mail'?'letter':'paper')
- panel.onclose=()=>document.body.classList.remove(id)
+ panel.onclose=()=>{document.body.classList.remove(id);if(id==='news')swingDoor(false)}
   panel.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))soundscape.action(id==='mail'?'mailOut':'pressOut',id==='mail'?-.4:.44)})
  panel.querySelector('.close').onclick=()=>panel.close()
  dismissOutside(panel,()=>panel.close())
@@ -43,11 +76,7 @@ $('letter').querySelector('form').onsubmit=e=>{
  e.preventDefault()
  location.href='mailto:pullinplastic@gmail.com?subject='+encodeURIComponent($('subject').value)+'&body='+encodeURIComponent($('note').value)
 }
-function fit(){
- const {width:w,height:h}=$('street').getBoundingClientRect()
- const height=Math.max(1760,1080*h/w),width=height*w/h
- $('street').setAttribute('viewBox',[534-width/2,Math.max(-550,(1760-height)*.49),width,height].join(' '))
-}
+function fit(){window.fit028()}
 fit();new ResizeObserver(fit).observe($('street'))
 function announce(message){
  $('program-status').textContent=message
@@ -100,8 +129,7 @@ audio.addEventListener('timeupdate',()=>{
 bind('side',()=>code==='033'?tap('toggle'):program('033'))
 bind('shoes',()=>program('kicks'))
 bind('flyer',()=>program('516'))
-let digits=''
-const dial=$('dial')
+let onCall=false
 // Use a single audio output on mobile. Only the music goes through the fader.
 let ctx, musicGain, line, loadingCall, intercept=0
 const dipped=10**(-12/20)
@@ -209,7 +237,7 @@ const soundscape=(()=>{
  const $street=$('street')
  const playing=()=>!audio.paused&&!audio.ended
  const afterMidnight=()=>variant==='night'||(variant!=='day'&&new Date().getHours()<6)
- const blocked=()=>document.hidden||!!document.querySelector('dialog[open]')
+ const blocked=()=>onCall||document.hidden||!!document.querySelector('dialog[open]')
  const clock=()=>ctx.currentTime
  function fade(g,v,d=.08){
   const now=clock(),p=g.gain,value=p.value
@@ -223,7 +251,7 @@ const soundscape=(()=>{
   const off=!enabled||blocked(),song=playing()
   fade(background,off?0:song? .14:1,off? .08:song? .21:1.1)
   fade(air,off?0:(afterMidnight()? .85:.38)*(song? .09:1),off? .12:1.8)
-  fade(objects,document.hidden||dial.open?0:song? .72:1)
+  fade(objects,document.hidden||onCall?0:song? .72:1)
  }
  function end(node){
   if(!node)return
@@ -290,12 +318,12 @@ const soundscape=(()=>{
   levels()
  }
  function action(name,pan=0){
-  if(!started||document.hidden||dial.open)return
+  if(!started||document.hidden||onCall)return
   const ticket=++scheduled
   hush()
   end(physical);physical=null
   const run=()=>{
-   if(ticket!==scheduled||dial.open||document.hidden||!decoded)return
+   if(ticket!==scheduled||onCall||document.hidden||!decoded)return
    physical=move(name,objects,pan)
    quietUntil=clock()+clips[name][1]+.7
   }
@@ -303,7 +331,7 @@ const soundscape=(()=>{
   else loading?.then(run)
  }
  function intro(name){
-  if(!musicGain||!audio.paused)return
+  if(onCall||!musicGain||!audio.paused)return
   const g=musicGain.gain,t=clock()
   g.cancelScheduledValues(t);g.setValueAtTime(.001,t)
   g.setValueAtTime(.001,t+(name==='water'? .24:name==='tape'? .19:.045))
@@ -337,10 +365,10 @@ const soundscape=(()=>{
  }
  function interact(e){
   const target=e.target.closest('#street')
-  if(!target)return
+  if(!target||e.target.id==='mailbox-art')return
   const hot=e.target.closest('.hit,.box')
   if(!hot){
-   const sky=e.target.closest('#Sky,#Night_Sky')
+   const sky=e.target.closest('#Sky,#Night_Sky,#sky028')
    if(e.type==='click'||(sky&&['Enter',' '].includes(e.key)&&!e.repeat)){
     if(e.type==='keydown')e.preventDefault()
     const first=!started
@@ -492,11 +520,11 @@ async function pickUpLine(){
   if(!response.ok)throw Error('Call unavailable')
   const clip=await ctx.decodeAudioData(await response.arrayBuffer())
   await awake
-  if(pending.signal.aborted||!dial.open||returning)return
+  if(pending.signal.aborted||!onCall)return
   const source=ctx.createBufferSource()
   source.buffer=clip
   source.connect(ctx.destination)
-  source.onended=()=>{source.disconnect();if(line===source)line=null}
+  source.onended=()=>{source.disconnect();if(line===source){line=null;endWire()}}
   line=source
   // Skip the two simulated clicks already in the intros of calls 1–5.
   source.start(Math.max(ctx.currentTime,squelchAt),.135)
@@ -505,155 +533,39 @@ async function pickUpLine(){
   try{sessionStorage.setItem('rr.wire.next',String(intercept))}catch{}
  }catch(err){
   if(!pending.signal.aborted){
-   releaseLine()
-   $('call-status').textContent='Line busy. Hang up and try again.'
+   endWire(true);announce('Wiretap unavailable. Tap the phone to retry.')
   }
  }
-}
-// Short DTMF pulse plus a quiet switch contact. Separate from the tape fader.
-const keyBuffers=new Map()
-let lastTone=null
-function soundKey(k){
- if(!ctx||ctx.state==='closed'||returning||!dial.open)return
- const slot='123456789*0#'.indexOf(k)
- if(slot<0)return
- wakeMixer()
- if(!keyBuffers.has(k)){
-  const row=[697,770,852,941][Math.floor(slot/3)],col=[1209,1336,1477][slot%3]
-  const rate=ctx.sampleRate,clip=ctx.createBuffer(1,Math.ceil(.131*rate),rate)
-  const samples=clip.getChannelData(0)
-  for(let i=0;i<samples.length;i++){
-   const t=i/rate,phase=2*Math.PI*t
-   const env=Math.max(0,Math.min(1,(t-.006)/.005,(.107-t)/.012))
-   const contact=u=>u<0?0:Math.exp(-225*u)*(.061*Math.sin(2*Math.PI*478*u)+.033*Math.sin(2*Math.PI*2210*u))
-   samples[i]=env*(.048*Math.sin(row*phase)+.057*Math.sin(col*phase))+contact(t)+.52*contact(t-.106)
-  }
-  keyBuffers.set(k,clip)
- }
- const t=ctx.currentTime
- if(lastTone){
-  lastTone.gain.gain.linearRampToValueAtTime(0,t+.004)
-  lastTone.source.stop(t+.005)
- }
- const source=ctx.createBufferSource(),gain=ctx.createGain()
- source.buffer=keyBuffers.get(k)
- gain.gain.setValueAtTime(1,t)
- source.connect(gain).connect(ctx.destination)
- source.onended=()=>{
-  source.disconnect();gain.disconnect()
-  if(lastTone?.source===source)lastTone=null
- }
- lastTone={source,gain}
- source.start(t)
 }
 
+function wireState(active){
+ onCall=active
+ $('phone').setAttribute('aria-pressed',String(active))
+ $('phone').setAttribute('aria-label',active?'Hang up':'Listen to a wiretap')
+}
+function endWire(quiet=false){
+ if(!onCall)return
+ wireState(false)
+ const paid=coinChute.hang()
+ releaseLine()
+ if(!quiet&&ctx&&!document.hidden){
+  cradleSound(true)
+  if(paid)coinChute.collect()
+ }
+ soundscape.levels()
+}
+wireState(false)
+bind('phone',()=>{
+ if(onCall)return endWire()
+ wireState(true)
+ pickUpLine()
+})
 for(const ev of ['pointerdown','touchend','keydown'])document.addEventListener(ev,wakeMixer,true)
 audio.addEventListener('play',wakeMixer)
-window.addEventListener('pagehide',()=>{coinChute.hide();releaseLine()})
+window.addEventListener('pagehide',()=>{coinChute.hide();endWire(true)})
 document.addEventListener('visibilitychange',()=>{
- if(document.hidden){coinChute.hide();releaseLine()}
+ if(document.hidden){coinChute.hide();endWire(true)}
  else wakeMixer()
-})
-function key(k,sound=true){if(returning)return;cutLine();if(sound)soundKey(k);$('call-status').textContent='';
- if(k==='*')digits=digits.slice(0,-1)
- else if(k==='#')digits=''
- else digits+=k
- dial.classList.toggle('dialing',digits.length>0)
- $('digits').textContent=digits.padEnd(3,'–').split('').join(' ')
- if(digits.length===3){
-  if(digits==='028')digits='033'
-  if(programs[digits]){const number=digits;hangUp(()=>program(number))}
-  else{coinChute.wrong();$('call-status').textContent='Line busy.';digits=''}
- }
-}
-for(let k of '123456789*0#'){
- const b=document.createElement('button');b.textContent=k;if(k==='*'||k==='#')b.setAttribute('aria-label',k==='*'?'Delete last digit':'Clear number');let sounded=false
- b.onpointerdown=e=>{
-  if(e.button!==0||returning)return
-  cutLine();soundKey(k);sounded=true
- }
- b.onpointercancel=()=>{sounded=false}
- b.onclick=e=>{key(k,!sounded||e.detail===0);sounded=false}
- $('keys').append(b)
-}
-dial.onkeydown=e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;if(/^[0-9*#]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('*')}
-let returning=false,position=0,receiverFrame=0
-const reducedPhone=matchMedia('(prefers-reduced-motion:reduce)')
-const handset=$('dialHandset'),hook=$('dialHook'),flex=$('flex').children
-let reach=200,wideCall=false
-function measureCord(){
- const box=handset.ownerSVGElement.getBoundingClientRect()
- wideCall=window.innerWidth>=768 && window.innerWidth>=dial.offsetWidth*1.92
- dial.style.translate=wideCall?'34% 0':''
- if(wideCall)reach=64
- else if(box.width)reach=150+box.left*170/box.width
-}
-function receiver(p){
- position=p
- $('dialTips').style.opacity=Math.max(0,1-p*5)
- const lift=1-(1-p)**3
- const pull=p*p
- const x=98-18*lift-reach*pull,y=wideCall?401-69*lift+14*pull:401-85*lift-75*pull
- handset.setAttribute('transform','translate('+(x-85)+' '+(y-401)+') rotate('+(-16*lift)+' 85 401)')
- for(const arm of [hook,$('dialTips')])arm.setAttribute('transform','translate(0 '+(-4*Math.min(1,lift*2))+')')
- // The socket is at (98,399) in handset space, just inside the lower cap.
- const angle=-16*lift*Math.PI/180
- const socketX=x+13*Math.cos(angle)+2*Math.sin(angle)
- const socketY=y+13*Math.sin(angle)-2*Math.cos(angle)
- const start='M'+socketX+' '+socketY+' C'
- const d=wideCall
-  ? start+(socketX-44+42*p)+' '+(471-12*pull)+' '+(187-75*p)+' '+(467+2*pull)+' 114 401'
-  : start+(socketX-44+66*p)+' '+(471-122*pull)+' '+(187-51*p)+' '+(467-18*pull)+' 114 401'
- for(const wire of flex)wire.setAttribute('d',d)
-}
-function moveReceiver(target,finish){
- cancelAnimationFrame(receiverFrame)
- const start=position,duration=(target?610:370)*Math.abs(target-start)
- let begin
- function step(t){
-  if(begin===undefined)begin=t
-  const q=duration&&!reducedPhone.matches?Math.min(1,Math.max(0,(t-begin)/duration)):1
-  receiver(start+(target-start)*q*q*(3-2*q))
-  if(q<1)receiverFrame=requestAnimationFrame(step)
-  else if(finish)finish()
- }
- step(performance.now())
-}
-function hangUp(after){
- if(returning||!dial.open)return
- returning=true
- const collect=coinChute.hang()
- releaseLine()
- moveReceiver(0,()=>{
-  cradleSound(true)
-  if(collect)coinChute.collect()
-  dial.close()
-  document.body.classList.remove('offhook')
-  returning=false
-  if(after)after()
- })
-}
-// Keep the lifted receiver and cord clickable as part of the phone, even beyond the dialog bounds.
-for(const shape of dial.querySelectorAll('.instrument svg :is(path,rect,circle,ellipse,polygon,text,line,polyline)')){
- shape.style.pointerEvents='visiblePainted'
-}
-dismissOutside(dial,()=>hangUp())
-dial.addEventListener('cancel',e=>{e.preventDefault();hangUp()})
-dial.addEventListener('close',()=>{
- if(dial.open)return
- releaseLine()
- cancelAnimationFrame(receiverFrame)
- returning=false;document.body.classList.remove('offhook')
-})
-window.addEventListener('resize',()=>{if(dial.open){measureCord();receiver(position)}})
-dial.querySelector('.close').onclick=()=>hangUp()
-bind('phone',()=>{
- if(dial.open)return
- key('#',false);$('call-status').textContent=''
- dial.showModal()
- pickUpLine()
- document.body.classList.add('offhook')
- measureCord();receiver(0);moveReceiver(1)
 })
 // Preserve focus for keyboard navigation, including on hybrid devices.
 window.addEventListener('pointerdown',()=> $('street').classList.add('pointer-input'),true)
@@ -662,7 +574,7 @@ window.addEventListener('keydown',e=>{
 },true)
 
 const previewPanel=new URLSearchParams(location.search).get('open')
-if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('pointer-input'); $(previewPanel).dispatchEvent(new MouseEvent('click')) }
+if(['phone','news'].includes(previewPanel)){ $('street').classList.add('pointer-input'); $(previewPanel).dispatchEvent(new MouseEvent('click')) }
 
 ;(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -700,7 +612,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  const lift=(t,len)=>Math.sin(Math.PI*clamp(t/len))**2
  function bill(t){
   const flutter=lift(t,2.9)*(.74+.26*Math.sin(7*t))
-  const tipX=8+7*flutter,tipY=122-11*flutter
+  motion028("bill",flutter);const tipX=8+7*flutter,tipY=122-11*flutter
   d(sheet,flutter<.001?flat:`M0 0C6 7 57 10 74 4L75 114L70 116L65 113L61 119L49 116L42 121L29 118L21 119L14 114L${tipX} ${tipY}L${3+4*flutter} ${119-7*flutter}L1 101Z`)
   set($('billFold'),'opacity',.35*(1-clamp(flutter*8)))
   d(curl,flutter<.01?'':`M1 101Q${1+flutter*6} ${120-10*flutter} ${tipX} ${tipY}L14 114Z`)
@@ -708,13 +620,13 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  }
  function press(t){
   const page=lift(t,2.8)*(.7+.3*Math.sin(6*t))
-  tr(paper,paperBase+` rotate(${-1.1*page} 8 17)`)
+  motion028("page",page);tr(paper,paperBase+` rotate(${-1.1*page} 8 17)`)
   d(edge,page<.01?'':`M139 126Q${139-3*page} ${149-10*page} 118 150Q${132-8*page} ${143-12*page} 139 126Z`)
   set(edge,'opacity',clamp(page*2))
  }
  function wires(t){
   const sway=lift(t,3.2)*Math.sin(2.8*t)
-  d(wire[1],`M-1250 197Q-200 ${358+6*sway} 830 114Q1730 ${302+8*sway} 2400 88`)
+  motion028("wire",sway);d(wire[1],`M-1250 197Q-200 ${358+6*sway} 830 114Q1730 ${302+8*sway} 2400 88`)
   d(wire[2],`M-1220 261Q-210 ${371+5*sway} 825 131Q1820 ${305+10*sway} 2460 160`)
   // Local wire displacement at the knot. Each shoe and its lace share a pivot.
   tr($('Sneakers'),`translate(0 ${1.13*sway})`)
@@ -728,7 +640,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
    const turn=i?`rotate(${angle} 953.6 153.3)`:`rotate(${angle} 937.9 152.2)`
    const lag=wind*(1.3*Math.sin(phase-.85)-angle*.35)
    const hinge=i?'954 319':'938 228'
-   tr(shoes[i],turn+' '+`rotate(${lag} ${hinge}) `+anchors[i])
+   motion028("shoe"+i,angle,lag);tr(shoes[i],turn+' '+`rotate(${lag} ${hinge}) `+anchors[i])
    if(i===1)tr($('Long_lace'),turn)
    for(const lace of strings.slice(i*2,i*2+2))tr(lace,turn)
   }
@@ -753,7 +665,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  }
  function settle(t){
   const swing=23*Math.sin(7.6*t)*Math.exp(-1.58*t)*ease((3.6-t)/.6)
-  for(const c of cords)d(c,`M98 402C${50+swing} 565 ${194+swing} 555 114 401`)
+  motion028("cord",swing);for(const c of cords)d(c,`M98 402C${50+swing} 565 ${194+swing} 555 114 401`)
  }
  function blink(t){
   eyes.forEach((eye,i)=>set(eye,'opacity',1-.98*lift(t-i*.91,.29)))
@@ -764,7 +676,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
   const dark=variant==='night'||(variant!=='day'&&(h<6||h>=19))
   if(document.body.classList.contains('dark')!==dark)palette(dark)
   winter=dark&&(date.getMonth()>=9||date.getMonth()<3)
-  const shear=reduced.matches?0:1.55*Math.cos(Math.PI*clamp((h-6)/13))
+  motion028("sun",h);const shear=reduced.matches?0:1.55*Math.cos(Math.PI*clamp((h-6)/13))
   tr(floor,`matrix(1 0 ${shear} 1 ${-1480*shear} 0)`)
  }
  // A single playhead moves from the overhead wires down to the street.
@@ -783,7 +695,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
   const running=code==='033'&&!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=3
   if(running&&turning){
    rotation=(rotation+Math.min(.1,dt)*43)%360
-   hubs.forEach((hub,i)=>tr(hub,`rotate(${rotation} ${i?131:49} 53)`))
+   motion028("reels",rotation);hubs.forEach((hub,i)=>tr(hub,`rotate(${rotation} ${i?131:49} 53)`))
   }
   turning=running
   let wait=0
@@ -835,8 +747,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  })
  for(const dialog of document.querySelectorAll('dialog')){
   dialog.addEventListener('close',()=>{
-   if(dialog===dial&&!reduced.matches)cord=0
-   else breath=.4
+   breath=.4
    resume()
   })
  }
@@ -844,7 +755,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
  document.addEventListener('visibilitychange',reset)
  reduced.addEventListener('change',reset)
  setInterval(()=>{if(!document.hidden)light()},60000)
- water(2.5);steam(7.4);reset()
+ wet028(drip,ripple,vapor);water(2.5);steam(7.4);reset()
  const flow=$('leakFlow'),rings=Array.from($('rings').children)
  let liquidFrame,liquidTimer,idleSince=performance.now(),flowing=false
  const pulse=atob('AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEceCQAAAAA3Cw0AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA1Ig0DAAAAAAAAAAAAAAAAAAAAAAA6CQcAAAAnJwcAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAqebr3K4AAAAAAAAAAADp8bcAAABU//Pw5+rtUxQdAs731gAAAAAAAAD+7eEbAwUAAAAAcP//18l7CwQCAUbk5jcAAAB99fFxAAAA0vvv6+d9L0cbAodgOgUAAADJ9uWKAAAAAgUAfv/+66MAAG4aHQT/5s0AAAAAAAAA0/dxTuvKTv/19eHq7kYhHAIAAABx1dQCAAAAAAAACP/62QAAAAAAACXw9+cJAwFB1NdHAAAAcPz2RwAAAMH67O3dABZNHwhS/e1hAAAAAAAAAP/+9qIEAAAAAADI/exwGyINz++iAAAABOvpJAAAACPzmyn9+Pvo6vNKIBcCpvnvAAAAAAAAAO7552oDBQAAAAAN///ZxKwIBAQBA+PniQAAACX79rkAAACh9uvv5bsFUiAPOWYzJAAAAHv26L8AAAABBAEq///tyAAAdCIoCuPs5AUAAAAAAAC8+bQH8eEr+vLy3+jvRjUWAQAAACTV1TwAAAAAAAAA//3sAAAAAAAABvn15jwFAQPY248AAAAg/PaZAAAAgfnu8+QAAFgfGQv88I8AAAAAAAAA9fj2xwQCAAAAAKj39WclJw6959Cj2SoAzpoA8fMAAOzOBNX+/+bp9VszFwWA+PQBAAAAAAAAtffoqwIEAAAAAAD//+HVyQsIBQEA5OW/AAAAAPn23gAAAGf/9PXl4ABZHB8GdCtAAAAAHffs2AAAAAAEAwD///HOAABYNicNuv/7RAAAAAAAAJvz4gDh5AjZ/PPm6u93PBcCAAEAANrXhgAAAAAAAADo/fQCAAAAAAAA//ntiAYBANTbuwAAAAD/+M4AAABe//X25BEAWRsiA/3yrwAAAAAAAADJ+/jWAwQAAAAAXfv4Tj0kCo7r52HdewDUtwDJ9jAAzuUDhfz/5+fzkD4XFTD5+DoAAAAAAABY/+/TAQQAAAAAAOj/9enUHAwFAgDU590AAAAA2/fuAAAAVf/7+OPqAFYfIQKDR1UAAAAA+/DgAAAAAAMFAP//9c8DACNMHgyT7PSOAAAAAAAATfjzALzhF7Hu6ero7rdGHAwAAwAAyNW5AAAAAAAAALn++DoAAAAAAADb+vO7BQIB0trNAAAAAPP65wAAAEX/8/Pa5u11IhkByv3xOAAAAAAAAOf24mQDBQAAAAAO//vIdBYDAwIBAAAAAAAAAAAAAAAAAAB7///p5u/DSg8jOm44NAAAAAAAAAPx7N4BBAIAAAAAikhKfUYnDwYDAprc4gAAAAC3+PACAAAy//r34+kFUzkdAqRdUQAAAAD68uIbAAAABAYA2f/73TUAB18YCj3k768AAAAAAAAH+vMHn+Vqivf/9OPi0lYeHwECAAGn0tcAAAAAAAAAf/f3jAAAAAAAAJD07dQGAwF21uEBAAAAyfvvAAAAGPj48+OmAE1DGwLO+OUKAAAAAAAAZ/j36TwFAAAAAAHr9rRfFwoa4+480cwAqMEGI/rIAI7qHWP09u3n7OZWECMHei5OAAAAAAAAAPrw4gQEBQAAAACiXTdgWikOBQIBZeDnEgAAAJjz7UIAAAbi+vLo6FJCRxsCn2E+AAAAAOL142cAAAADBgCe//3pfQAAcBsYBP//xwAAAAAAAADj9Ex05bBi2vL05t/mVB4jBAAAAX3X3AAAAAAAAAAw8fPEAAAAAAAAP+3x4wcCAUbR3jQAAACN/PEgAAAA0fnt6tIALkwfA4L36UQAAAAAAAAI//nyfwUAAAAAANH4328bHg7T8YDKzwBbx0QA/OkATetuMeTs7Nzg59a4EQAAAAAAAAAAAAAAAAAAFu3izQAAAAAAAB7u+urb2QEAAAAAAAAAAAAAAAAAAK756+bd6NbKHwEAAAAAAAAAAAAAAAAAANXp11oAAAAAAACI8/bf2qkAAAAAAAAAAAAAAAAAACrz6+PK0NXCz8oCAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACIwIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==')
@@ -945,7 +856,7 @@ if(['phone','mail','news'].includes(previewPanel)){ $('street').classList.add('p
   if(document.hidden)return
   const t=reduce.matches?15000:(performance.now()-epoch)%26500
   const [end,a,b,ped]=phases.find(row=>t<row[0])
-  soundscape.relay(a,b)
+  signal028(a,b);soundscape.relay(a,b)
   fronts.forEach((lamp,i)=>{
    lamp.classList.toggle('lit',a===i)
    sides[i].classList.toggle('lit',b===i)

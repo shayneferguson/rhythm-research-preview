@@ -34,6 +34,7 @@ function step(dir){
  updateTime()
 }
 function updateTime(){
+ now028();
  titleNow()
  const progress=100*audio.currentTime/(audio.duration||beats[current][4])
  $('lamp'+current)?.querySelector('.progress').setAttribute('stroke-dasharray',progress+' 100')
@@ -144,7 +145,7 @@ select(0)
   raf=0
   const dt=Math.min(.065,(now-stamp)/1000)
   stamp=now
-  if(reduce.matches){approach=held=affection=response=0;pair[0](0);pair[1](0);moving(false);return}
+  if(reduce.matches){approach=held=affection=response=0;pair[0](0);pair[1](0);pair028(0,0,0,0,0);moving(false);return}
   if(document.hidden)return
   const together=current===3&&!audio.paused&&!audio.ended&&!audio.error
   if(!together||audio.readyState>=2){
@@ -165,7 +166,7 @@ select(0)
    affection=stroke(cycle)+.65*stroke(cycle-2.5)
    response=stroke(cycle-.28)+.62*stroke(cycle-2.78)
   }else{affection*=Math.exp(-dt*6);response*=Math.exp(-dt*6)}
-  const rub=lean*affection,answer=lean*response
+  const rub=lean*affection,answer=lean*response;pair028(travel,lean,rub,answer,sway)
   pair[0](.15*(ease(.25,.7)-ease(1.5,1.2))-.06*lean+.19*answer,3*lean+answer,1.4*lean-2*answer)
   pair[1](.07*sway*sway+.28*lean-.32*rub,-2*lean+2*rub,-1.1*sway*sway-2*lean+5*rub,travel,0,1.2*sway,3.1*Math.sin(Math.PI*(whole+fraction)))
   if((together&&approach===3.9&&cycle>5.1)||(!together&&!approach)){moving(false);return}
