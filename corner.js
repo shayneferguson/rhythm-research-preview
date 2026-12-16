@@ -9,7 +9,6 @@ function bind(id,fn){
 }
 function palette(on){
  document.body.classList.toggle('dark',on)
- for(let k of ['fill','stroke'])for(let el of document.querySelectorAll('[data-'+k+']'))el.setAttribute(k,el.dataset[k].split(' ')[+on])
  document.querySelector('[name=theme-color]').content=on?'#414846':'#eee9d9'
 }
 const variant=new URLSearchParams(location.search).get('time')
@@ -17,7 +16,7 @@ const hour=new Date().getHours()
 palette(variant==='night'||(variant!=='day'&&(hour<6||hour>=19)))
 const programs={
  '033':['Side B',[[0,7],[2,3],[1,3],[0,10]]],
- '516':['Night bus',[[1,6],[2,2],[0,4],[2,8]]],
+ '028':['Night bus',[[1,6],[2,2],[0,4],[2,8]]],
  '808':['On the dial',[[2,0],[0,6],[1,2],[2,9]]],
  '000':['Operator',[[0,7]]],
  'kicks':['Sneakers under the Chandelier',[[2,3]]]
@@ -50,7 +49,7 @@ audio.addEventListener('timeupdate',()=>{
 })
 bind('side',()=>code==='033'?tap('toggle'):program('033'))
 bind('shoes',()=>program('kicks'))
-bind('flyer',()=>program('516'))
+bind('flyer',()=>program('028'))
 let onCall=false
 // Use a single audio output on mobile. Only the music goes through the fader.
 let ctx, musicGain, line, loadingCall, intercept=0
@@ -147,11 +146,11 @@ function connectCorner(){
  wakeMixer()
 }
 const soundscape=(()=>{
- const clips={"pressIn": [0.075, 1.47], "pressOut": [1.62, 1.17], "mailIn": [2.865, 1.18], "mailOut": [4.12, 0.88], "paper": [5.075, 0.92], "relay": [6.07, 0.51], "push": [6.655, 0.51], "tape": [7.24, 1.37], "needle": [8.685, 1.23], "water": [9.99, 1.6], "birds": [11.665, 3.13], "wind": [14.87, 5.1], "air": [20.045, 8.27], "car": [28.39, 6.67], "subway": [35.135, 8.07], "horn": [43.28, 5.77], "dog": [49.125, 3.05], "cart": [52.25, 5.48], "skate": [57.805, 7.57], "stereo": [65.45, 7.09], "dispatch": [72.615, 4.6]}
+ const clips={"relay": [6.07, 0.51], "push": [6.655, 0.51], "tape": [7.24, 1.37], "needle": [8.685, 1.23], "water": [9.99, 1.6], "birds": [11.665, 3.13], "wind": [14.87, 5.1], "air": [20.045, 8.27], "car": [28.39, 6.67], "subway": [35.135, 8.07], "horn": [43.28, 5.77], "dog": [49.125, 3.05], "cart": [52.25, 5.48], "skate": [57.805, 7.57], "stereo": [65.45, 7.09], "dispatch": [72.615, 4.6]}
  const tour=new URLSearchParams(location.search).get('listen')==='tour'
  const url='street-audio.mp3?v=01'
  const fetchClips=()=>fetch(url).then(r=>{if(!r.ok)throw Error('Street audio unavailable');return r.arrayBuffer()})
- let preload=fetchClips().catch(()=>null)
+ let preload=Promise.resolve(null);window.addEventListener('street-ready',()=>{if(!started)preload=fetchClips().catch(()=>null)},{once:true})
  const day=['car','birds','subway','car','skate','birds','car','subway']
  const night=['car','skate','dog','subway','stereo','horn','cart','dispatch']
  const sample=['skate','birds','car','subway','dog','cart','horn','dispatch','stereo','wind']
@@ -159,7 +158,7 @@ const soundscape=(()=>{
  const $street=$('street')
  const playing=()=>!audio.paused&&!audio.ended
  const afterMidnight=()=>variant==='night'||(variant!=='day'&&new Date().getHours()<6)
- const blocked=()=>onCall||document.hidden||!!document.querySelector('dialog[open]')
+ const blocked=()=>onCall||document.hidden
  const clock=()=>ctx.currentTime
  function fade(g,v,d=.08){
   const now=clock(),p=g.gain,value=p.value
@@ -287,10 +286,10 @@ const soundscape=(()=>{
  }
  function interact(e){
   const target=e.target.closest('#street')
-  if(!target||e.target.id==='mailbox-art'||e.target.id==='newsbox-art')return
+  if(!target||e.target.closest('#mast028')||e.target.id==='mailbox-art'||e.target.id==='newsbox-art')return
   const hot=e.target.closest('.hit,.box')
   if(!hot){
-   const sky=e.target.closest('#Sky,#Night_Sky,#sky028')
+   const sky=e.target.closest('#sky028')
    if(e.type==='click'||(sky&&['Enter',' '].includes(e.key)&&!e.repeat)){
     if(e.type==='keydown')e.preventDefault()
     const first=!started
@@ -319,14 +318,13 @@ const soundscape=(()=>{
    action('needle');intro('needle')
   }
  }
- const skies=document.querySelectorAll('#Sky,#Night_Sky')
+ const skies=document.querySelectorAll('#sky028')
  for(const layer of skies){
   layer.setAttribute('role','button');layer.setAttribute('aria-label','Street ambience')
   layer.setAttribute('tabindex','0');layer.setAttribute('aria-pressed','false')
  }
  for(const ev of ['click','keydown'])document.addEventListener(ev,interact,true)
  for(const ev of ['playing','pause','ended','play','error'])audio.addEventListener(ev,levels)
- for(const panel of document.querySelectorAll('dialog'))panel.addEventListener('close',levels)
  document.addEventListener('visibilitychange',()=>{
   if(document.hidden){scheduled++;hush();clearTimeout(timer)}
   else{levels();queueNext(4400)}
@@ -414,11 +412,6 @@ const coinChute=(()=>{
  }
  return {
   insert(){const t=play('drop',.219);paidAt=t+.37;return t+.73},
-  wrong(){
-   if(ctx&&ctx.currentTime>=paidAt&&misses++%3===0){
-    paidAt=Infinity;play('tray',.155)
-   }
-  },
   hang(){
    const paid=ctx&&ctx.currentTime>=paidAt
    paidAt=Infinity;stop()
@@ -495,9 +488,6 @@ window.addEventListener('keydown',e=>{
  if(!e.metaKey&&!e.ctrlKey&&!e.altKey) $('street').classList.remove('pointer-input')
 },true)
 
-const previewPanel=new URLSearchParams(location.search).get('open')
-if(previewPanel==='phone'){ $('street').classList.add('pointer-input'); $(previewPanel).dispatchEvent(new MouseEvent('click')) }
-
 ;(()=>{
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
  const svg=(parent,tag,attrs)=>{
@@ -508,50 +498,24 @@ if(previewPanel==='phone'){ $('street').classList.add('pointer-input'); $(previe
  const set=(n,k,v)=>{if(n.getAttribute(k)!==String(v))n.setAttribute(k,v)}
  const tr=(n,x)=>set(n,'transform',x)
  const d=(n,x)=>set(n,'d',x)
- const base=n=>n.getAttribute('transform')||''
- const floor=$('Late_shadows'),wire=$('Lines').children
- const flyer=$('Torn_bill'),sheet=flyer.firstElementChild,flat=sheet.getAttribute('d')
- const curl=svg(flyer,'path',{fill:'#b8ad93',stroke:'#242522','stroke-width':1.2})
- const paper=$('Newspaper'),paperBase=base(paper)
- const edge=svg(paper,'path',{fill:'#c7bda4',stroke:'#393930','stroke-width':1})
- const shoes=[$('High_top_rear'),$('High_top_front')],anchors=shoes.map(base)
- const strings=Array.from($('Tied_laces').children)
- const cords=[...$('Payphone').querySelectorAll('path[d^="M98 402C50 565"]')]
- const eyes=[0,1].map(i=>$('Pigeon_'+i).lastElementChild)
- const drip=svg($('Hydrant'),'path',{fill:'#dddcc8',stroke:'#343630','stroke-width':1.25,d:'M0 0Q-1 4 -3 7C-6 14 6 14 3 7Z'})
- const ripple=svg($('Hydrant'),'ellipse',{cx:137,cy:218,fill:'none',stroke:'#dad7bf','stroke-width':1.5})
- const vapor=svg($('Night_Late_shadows').parentNode,'g',{id:'winter-air',fill:'#cfcec1'})
+ const drip=svg($('wet028'),'path',{fill:'#dddcc8',stroke:'#343630','stroke-width':1.25,d:'M0 0Q-1 4 -3 7C-6 14 6 14 3 7Z'})
+ const ripple=svg($('wet028'),'ellipse',{cx:137,cy:218,fill:'none',stroke:'#dad7bf','stroke-width':1.5})
+ const vapor=svg($('vapor028'),'g',{id:'winter-air',fill:'#cfcec1'})
  const wisps=[0,1].map(()=>svg(vapor,'path',{}))
- const hubs=[49,131].map(x=>{
-  const group=svg($('Side_B'),'g',{})
-  const first=$('Tooth'+x+'_0')
-  first.before(group)
-  for(let i=0;i<6;i++)group.append($('Tooth'+x+'_'+i))
-  return group
- })
  const clamp=x=>Math.max(0,Math.min(1,x))
  const ease=x=>.5-.5*Math.cos(Math.PI*clamp(x))
  const lift=(t,len)=>Math.sin(Math.PI*clamp(t/len))**2
  function bill(t){
   const flutter=lift(t,2.9)*(.74+.26*Math.sin(7*t))
-  motion028("bill",flutter);const tipX=8+7*flutter,tipY=122-11*flutter
-  d(sheet,flutter<.001?flat:`M0 0C6 7 57 10 74 4L75 114L70 116L65 113L61 119L49 116L42 121L29 118L21 119L14 114L${tipX} ${tipY}L${3+4*flutter} ${119-7*flutter}L1 101Z`)
-  set($('billFold'),'opacity',.35*(1-clamp(flutter*8)))
-  d(curl,flutter<.01?'':`M1 101Q${1+flutter*6} ${120-10*flutter} ${tipX} ${tipY}L14 114Z`)
-  set(curl,'opacity',clamp(flutter*4))
+  motion028("bill",flutter)
  }
  function press(t){
   const page=lift(t,2.8)*(.7+.3*Math.sin(6*t))
-  motion028("page",page);tr(paper,paperBase+` rotate(${-1.1*page} 8 17)`)
-  d(edge,page<.01?'':`M139 126Q${139-3*page} ${149-10*page} 118 150Q${132-8*page} ${143-12*page} 139 126Z`)
-  set(edge,'opacity',clamp(page*2))
+  motion028("page",page)
  }
  function wires(t){
   const sway=lift(t,3.2)*Math.sin(2.8*t)
-  motion028("wire",sway);d(wire[1],`M-1250 197Q-200 ${358+6*sway} 830 114Q1730 ${302+8*sway} 2400 88`)
-  d(wire[2],`M-1220 261Q-210 ${371+5*sway} 825 131Q1820 ${305+10*sway} 2460 160`)
-  // Local wire displacement at the knot. Each shoe and its lace share a pivot.
-  tr($('Sneakers'),`translate(0 ${1.13*sway})`)
+  motion028("wire",sway)
  }
  function swing(t){
   for(let i=0;i<2;i++){
@@ -559,12 +523,8 @@ if(previewPanel==='phone'){ $('street').classList.add('pointer-input'); $(previe
    const phase=u*(i?3.49:4.39)
    const wind=ease(u/.40)*Math.exp(-.50*u)*ease((5.2-u)/1.55)
    const angle=-(i?3.0:3.8)*wind*Math.sin(phase)
-   const turn=i?`rotate(${angle} 953.6 153.3)`:`rotate(${angle} 937.9 152.2)`
    const lag=wind*(1.3*Math.sin(phase-.85)-angle*.35)
-   const hinge=i?'954 319':'938 228'
-   motion028("shoe"+i,angle,lag);tr(shoes[i],turn+' '+`rotate(${lag} ${hinge}) `+anchors[i])
-   if(i===1)tr($('Long_lace'),turn)
-   for(const lace of strings.slice(i*2,i*2+2))tr(lace,turn)
+   motion028("shoe"+i,angle,lag)
   }
  }
  function water(t){
@@ -585,31 +545,48 @@ if(previewPanel==='phone'){ $('street').classList.add('pointer-input'); $(previe
    set(w,'opacity',.19*lift(u,1))
   })
  }
- function settle(t){
-  const swing=23*Math.sin(7.6*t)*Math.exp(-1.58*t)*ease((3.6-t)/.6)
-  motion028("cord",swing);for(const c of cords)d(c,`M98 402C${50+swing} 565 ${194+swing} 555 114 401`)
- }
- function blink(t){
-  eyes.forEach((eye,i)=>set(eye,'opacity',1-.98*lift(t-i*.91,.29)))
- }
  let winter=false
  function light(){
   const date=new Date(),h=date.getHours()+date.getMinutes()/60
   const dark=variant==='night'||(variant!=='day'&&(h<6||h>=19))
   if(document.body.classList.contains('dark')!==dark)palette(dark)
   winter=dark&&(date.getMonth()>=9||date.getMonth()<3)
-  motion028("sun",h);const shear=reduced.matches?0:1.55*Math.cos(Math.PI*clamp((h-6)/13))
-  tr(floor,`matrix(1 0 ${shear} 1 ${-1480*shear} 0)`)
+  motion028("sun",h)
  }
  // A single playhead moves from the overhead wires down to the street.
+ // The bend builds toward the tip while the root stays on the box.
+ function tail(t){
+  const bend=ease((t-3.12)/.62)*ease((4.86-t)/1.01)
+  const tip=ease((t-3.24)/.65)*ease((5.04-t)/1.09)
+  const x=-43*tip,y=-30*tip,b=-18*bend
+  const pt=(u,v)=>[u+x,v+y].join(' ')
+  const shape=`M281 278 Q${268+b} 341 ${pt(211,367)} C${pt(159,391)} ${pt(176,459)} ${pt(232,455)} Q${pt(257,457)} ${pt(282,426)} Q${342+b} 382 355 288 Q320 314 281 278Z`
+  d($('tailFur'),shape)
+  d($('tailShade'),shape)
+  tr($('tailShade'),'translate('+(-2+10*tip)+' '+(46+6*tip)+')')
+  d($('tailSweep'),`M310 307 Q${289+b} 359 ${pt(222,394)}`)
+  d($('tailGlints'),`M${pt(205,388)}q13 -9 24 -11M${pt(240,392)}Q${277+b} 361 291 337M${pt(234,412)}l20 -16`)
+  d($('tailInk'),`M335 301Q${327+b} 368 ${pt(261,419)}M${pt(225,429)}q45 -32 58 -60M${pt(198,402)}l17 -12`)
+ }
+ tail(0)
+ function cat(t){
+  if(t>=3.12)tail(t)
+  const blink=ease(t/.22)*ease((.84-t)/.47)
+  set($('catLids'),'opacity',ease(blink/.58))
+  tr($('catLids'),'translate(0 '+(-9*(1-blink))+')')
+  const u=t-1.86
+  const flick= -15*ease(u/.12)*ease((.41-u)/.29)+2.3*ease((u-.33)/.11)*ease((.65-u)/.21)
+  set($('earLift'),'visibility',Math.abs(flick)>.05?'visible':'hidden')
+  tr($('earTurn'),'rotate('+flick+' 295 83)')
+ }
  const cues=[
+  [cat,5.1,.85],
   [wires,3.2,.32],[swing,5.4,.45],[bill,2.9,.52],[press,2.8,.7],
   [steam,7.4,0]
  ]
  let index=0,t=-1.15,previous=performance.now(),timer,raf
- let rotation=0,turning=false,cord=-1,eyesAt=-1,breath=0
+ let rotation=0,turning=false,breath=0
  const pairMoving=()=>$('street').hasAttribute('data-pair-moving')
- const together=()=>current===3&&!audio.paused&&!audio.ended&&!audio.error
  function tick(){
   clearTimeout(timer);cancelAnimationFrame(raf)
   const now=performance.now(),dt=Math.max(0,(now-previous)/1000);previous=now
@@ -617,20 +594,14 @@ if(previewPanel==='phone'){ $('street').classList.add('pointer-input'); $(previe
   const running=code==='033'&&!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=3
   if(running&&turning){
    rotation=(rotation+Math.min(.1,dt)*43)%360
-   motion028("reels",rotation);hubs.forEach((hub,i)=>tr(hub,`rotate(${rotation} ${i?131:49} 53)`))
+   motion028("reels",rotation)
   }
   turning=running
   let wait=0
-  if(pairMoving()||document.querySelector('dialog[open]')){
+  if(pairMoving()){
    wait=Infinity
-  }else if(cord>=0){
-   cord+=dt;settle(Math.min(cord,3.6))
-   if(cord>=3.6){cord=-1;breath=.52}
   }else if(breath>0){
    breath=Math.max(0,breath-dt)
-  }else if(eyesAt>=0){
-   eyesAt+=dt;blink(eyesAt)
-   if(eyesAt>=1.3){eyesAt=-1;breath=.65}
   }else{
    const [fn,length,pause]=cues[index]
    if(fn===swing&&t<0&&t+dt>=0)soundscape.wind()
@@ -640,10 +611,9 @@ if(previewPanel==='phone'){ $('street').classList.add('pointer-input'); $(previe
     fn(Math.min(length,t))
     if(t>=length){
      index++
-     if(index===4&&!winter)index++
+     if(cues[index]?.[0]===steam&&!winter)index++
      if(index===cues.length){
       index=0;t=-32-Math.random()*35
-      if(together())eyesAt=0
      }else t=-pause
     }
    }
@@ -658,57 +628,34 @@ if(previewPanel==='phone'){ $('street').classList.add('pointer-input'); $(previe
   light()
   if(reduced.matches){
    for(const [fn,len] of cues)fn(len)
-   settle(3.6);blink(1.3);cord=eyesAt=-1;turning=false;index=0;t=-1.15
+   turning=false;index=0;t=-1.15
   }
   resume()
  }
  $('street').addEventListener('pair-motion',()=>{
-  if(pairMoving()){blink(1.3);eyesAt=-1}
-  else{breath=.48;if(together())eyesAt=0}
+  if(!pairMoving())breath=.48
   resume()
  })
- for(const dialog of document.querySelectorAll('dialog')){
-  dialog.addEventListener('close',()=>{
-   breath=.4
-   resume()
-  })
- }
  for(const name of ['playing','pause','waiting','ended','emptied','seeking','seeked','error'])audio.addEventListener(name,tick)
  document.addEventListener('visibilitychange',reset)
  reduced.addEventListener('change',reset)
  setInterval(()=>{if(!document.hidden)light()},60000)
- wet028(drip,ripple,vapor);water(2.5);steam(7.4);reset()
- const flow=$('leakFlow'),rings=Array.from($('rings').children)
- let liquidFrame,liquidTimer,idleSince=performance.now(),flowing=false
- const pulse=atob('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')
+ wet028(drip,ripple,vapor);water(2.5);steam(7.4);window.addEventListener('street-ready',reset,{once:true})
+ // Keep the fall and ripple unchanged. Only shorten the rest between drops.
+ let liquidFrame,liquidTimer,cycleStart=performance.now(),period=3850
  function liquid(){
   cancelAnimationFrame(liquidFrame);clearTimeout(liquidTimer)
-  const active=current===4&&!audio.paused&&!audio.ended&&!audio.error&&!audio.seeking&&audio.readyState>=3
-  if(active!==flowing){flowing=active;idleSince=performance.now()}
-  const fixed=reduced.matches
-  set(flow,'visibility',active?'visible':'hidden')
-  set(drip,'visibility',active?'hidden':'visible')
-  set(ripple,'visibility',active?'hidden':'visible')
   if(document.hidden)return
-  if(active){
-   const t=fixed?0:audio.currentTime,k=Math.floor(20*t),power=(pulse.charCodeAt(k)||0)/255
-   const x=151+3.2*Math.sin(t*4.1)+power*2
-   const curve='M137 125Q'+(x+1)+' 133 '+x+' 219'
-   for(const id of ['current028','silverWater','glint'])set($(id),'d',curve)
-   set($('glint'),'stroke-dashoffset',-t*132)
-   tr($('spray'),'translate('+x+' 221) scale('+(0.61+.62*power)+')')
-   rings.forEach((r,j)=>{
-    const age=(t*88/120+j/3)%1
-    const amp=(pulse.charCodeAt(Math.max(0,k-Math.round(age*13.64)))||0)/255
-    set(r,'cx',x);set(r,'cy',222);set(r,'rx',3+age*(19+amp*13));set(r,'ry',1+age*6)
-    set(r,'opacity',(.95-age*.91)*(.66+.34*amp))
-   })
-  }else{
-   const t=((performance.now()-idleSince)/1000)%3.85
-   water(fixed?1.3:t)
-   if(!fixed&&t>2.42){liquidTimer=setTimeout(liquid,(3.86-t)*1000);return}
-  }
-  if(!fixed)liquidFrame=requestAnimationFrame(liquid)
+  if(reduced.matches){water(1.3);return}
+  const active=current===4&&!audio.paused&&!audio.ended&&!audio.error&&!audio.seeking&&audio.readyState>=3
+  const now=performance.now(),next=active?3200:3850,rest=2350
+  let elapsed=(now-cycleStart)%period
+  if(period!==next&&elapsed>rest)elapsed=rest+(elapsed-rest)*(next-rest)/(period-rest)
+  period=next
+  cycleStart=now-elapsed
+  water(elapsed/1000)
+  if(elapsed>=rest)liquidTimer=setTimeout(liquid,period-elapsed+1)
+  else liquidFrame=requestAnimationFrame(liquid)
  }
  for(const ev of ['playing','canplay','pause','ended','error','seeking','seeked','waiting','emptied','loadstart'])audio.addEventListener(ev,liquid)
  document.addEventListener('visibilitychange',liquid)
@@ -726,23 +673,6 @@ if(previewPanel==='phone'){ $('street').classList.add('pointer-input'); $(previe
   for(const [k,v] of Object.entries(attr))n.setAttribute(k,v)
   return n
  }
- // The right-facing lenses are seen edge-on, tucked under each visor.
- const fronts=[0,1,2].map(i=>$('lamp'+i))
- const sides=fronts.map((lens,i)=>{
-  const hood=$('Shade_'+(246+70*i))
-  const face=make('g',{class:'cross-traffic',transform:'translate(552 32) rotate(-6)',style:'color:'+lens.style.color,'aria-hidden':true})
-  face.append(make('ellipse',{rx:9.6,ry:25.8,fill:'#242522',stroke:'#171916','stroke-width':1.4}))
-  const glass=make('g',{fill:'currentColor',class:'edge-glass'})
-  glass.append(make('ellipse',{rx:7.3,ry:22.3,opacity:.46}))
-  for(let y=-5;y<=5;y++)for(let x=-1;x<=1;x++){
-   if(x*x*.38+y*y/28<1)glass.append(make('ellipse',{cx:x*3.7,cy:y*4,rx:1.4,ry:1.69}))
-  }
-  face.append(glass)
-  hood.children[4].before(face)
-  const reflection=make('path',{d:'M551 23L598 25L609 39Q575 30 551 35Z',class:'reflection',fill:'currentColor',style:'color:'+lens.style.color})
-  hood.children[7].before(reflection)
-  return hood
- })
  const rows=[
  '.........###....',
  '........#####...',
@@ -771,18 +701,14 @@ if(previewPanel==='phone'){ $('street').classList.add('pointer-input'); $(previe
   [5000,2,0,'walk'],[9000,2,0,'clear'],[12000,1,0,'stop'],[13250,0,0,'stop'],
   [22250,0,2,'stop'],[25250,0,1,'stop'],[26500,0,0,'stop']
  ]
- const epoch=performance.now()
+ let epoch=0;window.runCrossing=()=>{epoch=performance.now();sync()}
  let timer
  function sync(){
   clearTimeout(timer)
-  if(document.hidden)return
+  if(!epoch||document.hidden)return
   const t=reduce.matches?15000:(performance.now()-epoch)%26500
   const [end,a,b,ped]=phases.find(row=>t<row[0])
   signal028(a,b);soundscape.relay(a,b)
-  fronts.forEach((lamp,i)=>{
-   lamp.classList.toggle('lit',a===i)
-   sides[i].classList.toggle('lit',b===i)
-  })
   const display=levels.hasAttribute('d')?'levels':ped
   street.dataset.crossing=display
   const vis=display==='stop'||(display==='clear'&&t%1000<550)?'visible':'hidden'

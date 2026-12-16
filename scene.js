@@ -1,23 +1,14 @@
 ;(()=>{
 const el=id=>document.getElementById(id),street=el('street'),ns=street.namespaceURI
-const g=document.createElementNS(ns,'g')
-while(street.firstChild)g.append(street.firstChild)
-g.style.display='none';g.setAttribute('aria-hidden','true');street.append(g)
 const clips={
- birds:'M77 71H117V102H77Z',
- left:'M78 99L80 89L84 87L85 78L95 72L100 78L98 85L94 92L85 99Z',
- right:'M99 75L108 73L116 94L116 104L104 100L99 87Z',
- feet:'M461 172L483 177L499 174L526 257L522 264L464 263L459 212Z',
  boot0:'M462 216L463 207L477 199L478 180L493 179L505 202L472 224L461 223Z',
  boot1:'M473 245L483 219L495 222L499 230L517 245L520 262L504 261Z',
- tag:'M405 278L439 277L443 341L408 342Z',
- door:'M327 493L417 481L420 579L329 584Z',
- leaf:'M337 501L411 491L413 565L337 572Z',
- pre:'M275 22L306 15L353 21L368 38L369 178L350 200L275 208Z',
- cord:'M85 478L103 478L103 518L85 519Z',
- cable:'M19 60L138 92L199 96V108L120 104L17 69Z'
+ tag:'M409.79 280.21L417.09 279.79L425.00 279.58L430.62 281.15L438.43 284.48L436.98 289.17L437.91 300.62L438.86 304.79L438.86 310.21L440.73 324.58L442.61 332.50L441.77 332.81L438.64 331.35L438.23 327.50L436.57 330.10L433.02 324.48L431.36 329.90L430.11 330.83L428.86 328.23L427.91 334.90L426.57 338.23L425.73 327.71L423.96 323.44L422.82 327.08L422.29 333.54L421.14 324.17L419.38 321.46L417.39 324.79L415.11 325.00L414.16 328.33L412.39 328.65L410.62 333.65L412.50 323.33L412.61 312.71L411.88 299.90L410.52 287.71Z',
 }
-const cut=(name,id=name+'028')=>'<g id="'+id+'"><g clip-path="url(#clip'+name+')"><use href="#wash028"/></g></g>'
+const cut=(name,id=name+'028')=>{
+ if(!clips[name])throw new Error("Missing artwork mask: "+name)
+ return '<g id="'+id+'"><g clip-path="url(#clip'+name+')"><image data-paint="" width="533.333" height="800"/></g></g>'
+}
 // Coordinates measured on a 2x detail of the original painting, starting at source pixel 490.
 const glass=[
  ['M206 205Q244 184 249 172L267 146C306 153 336 192 336 232C338 274 317 304 285 302C240 297 206 250 206 205Z',271,228,'#ff4720','#ffc489',[2.15,.64,.30],.24],
@@ -26,7 +17,7 @@ const glass=[
 ]
 const lamp=glass.map(([d,x,y,hue,core,gain,hot],i)=>{
  const matrix=v=>v.map(k=>[.27*k,.62*k,.11*k,0,0].join(' ')).join(' ')+' 0 0 0 1 0'
- const wash='<use href="#wash028" transform="translate(-980 0) scale(3.84)"/>'
+ const wash='<image data-paint="" width="533.333" height="800" transform="translate(-980 0) scale(3.84)"/>'
  const fx=(id,v)=>'<filter id="'+id+i+'" x="194" y="'+(y-96)+'" width="171" height="190" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="'+matrix(v)+'"/></filter>'
  return `<g transform="translate(255.208333 0) scale(.26041667)">
  <defs>
@@ -51,33 +42,116 @@ const lamp=glass.map(([d,x,y,hue,core,gain,hot],i)=>{
  </g></g>`
 }).join('')
 street.insertAdjacentHTML('beforeend',`<defs>
-<image id="wash028" href="wash.png" width="533.333" height="800"/>
+
 ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/></clipPath>').join('')}
 <linearGradient id="sun028"><stop stop-color="#37414a" stop-opacity=".11"/><stop offset="1" stop-color="#ffdc96" stop-opacity="0"/></linearGradient>
 </defs>
 <g id="art028">
-<g id="paint028" opacity="0"><g id="pigment">
-<svg id="top028" width="533.333" viewBox="0 0 533.333 10" preserveAspectRatio="none"><use href="#wash028"/></svg>
-<svg id="bottom028" width="533.333" y="729.85" viewBox="0 730 533.333 70" preserveAspectRatio="none"><use href="#wash028"/></svg>
-<svg width="533.333" height="730.9"><use href="#wash028"/></svg>
-<path fill="#faeddb" d="M77 71H117V102H77ZM461 201L478 197L478 179L495 179L509 201L502 217L521 244V266L469 256L473 225L460 224Z"/>
-<path d="M18 62 Q77 96 143 99L144 94Q87 93 18 60Z" fill="#fbedda"/>
-<path id="line028" stroke="#343531" fill="none" stroke-width="1.75" d="M16 63Q92 100 158 98"/>
-<path d="M77 89L116 96" fill="none" stroke="#242529"/>
-${cut('left')}${cut('right')}
+<g id="paint028" opacity="1"><g id="pigment">
+<g id="top028"></g>
+<svg id="bottom028" width="533.333" y="729.85" viewBox="0 730 533.333 70" preserveAspectRatio="none"><image data-paint="" width="533.333" height="800"/></svg>
+<svg width="533.333" height="730.9"><image id="wash028" data-paint="" width="533.333" height="800"/></svg>
+<!-- Cast shadows follow the curvature of the timber, behind both plates. -->
+<g id="postShadows028" fill="#121716">
+ <path opacity=".64" d="M398 349L438.3 351L438.4 362Q432 360 425 360.5L414 360L411 360.5L402 361L398 362Z"/>
+ <path opacity=".68" d="M398 351L438.3 353L438.3 358Q417 356 398 358Z"/>
+ <path opacity=".6" d="M397.4 393L438.7 397L439 413Q432 410 426 409L420 408.7L416 408L402 408.5L397 410Z"/>
+ <path opacity=".7" d="M397.4 395L438.7 399L438.8 407Q419 403 397.2 404Z"/>
+</g>
+<g id="tail028" transform="scale(.52083333) translate(840 820) scale(.166666667)" pointer-events="none">
+ <defs>
+  <linearGradient id="tailFade" gradientUnits="userSpaceOnUse" x1="0" y1="278" x2="0" y2="354"><stop stop-color="white" stop-opacity="0"/><stop offset="1" stop-color="white"/></linearGradient>
+  <mask id="tailBlend" maskUnits="userSpaceOnUse" x="100" y="260" width="300" height="270"><path fill="url(#tailFade)" d="M100 260H400V530H100Z"/></mask>
+  <linearGradient id="fur028" x1="0" y1=".8" x2=".84" y2=".1"><stop stop-color="#111619"/><stop offset=".56" stop-color="#202424"/><stop offset="1" stop-color="#191c1d"/></linearGradient>
+ </defs>
+ <g mask="url(#tailBlend)"><path fill="#ba692f" opacity=".65" d="M267 313L342 342L313 404L269 470L247 487L189 458L171 417L185 380L230 352Z"/>
+ <path fill="#d17b35" opacity=".38" d="M179 413L201 391L205 420L263 394L281 420L260 464L227 454L217 472L185 443Z"/>
+ <path id="tailShade" fill="#32271e" opacity=".27"/>
+ <path id="tailFur" fill="url(#fur028)" opacity=".94" stroke="#151719" stroke-width="5" stroke-linejoin="round"/>
+ <g fill="none" stroke-linecap="round">
+  <path id="tailSweep" stroke="#53534b" stroke-width="22" opacity=".33"/>
+  <path id="tailGlints" stroke="#797364" stroke-width="5" opacity=".44"/>
+  <path id="tailInk" stroke="#101314" stroke-width="5" opacity=".48"/></g>
+ </g>
+</g>
+<g transform="scale(.52083333) translate(620 776) scale(.285714286)" pointer-events="none">
+ <!-- Feather into the shoulder and haunch. Pivot at the resting rib line. -->
+ <defs>
+  <linearGradient id="ribWidth" gradientUnits="userSpaceOnUse" x1="435" x2="815" y1="0" y2="0">
+   <stop stop-color="white" stop-opacity="0"/><stop offset=".32" stop-color="white"/><stop offset=".62" stop-color="white"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+  </linearGradient>
+  <mask id="ribMask" maskUnits="userSpaceOnUse" x="435" y="8" width="380" height="148">
+   <path fill="url(#ribWidth)" d="M435 80L470 63L503 42L520 44Q610 -2 684 12Q748 18 815 64V153H435Z"/>
+  </mask>
+ </defs>
+ <g mask="url(#ribMask)">
+  <g transform="translate(0 153)">
+   <g id="catBreath"><image data-paint="" x="-2170" y="-2869" width="3584" height="5376"/></g>
+  </g>
+ </g>
+ <g id="earLift" visibility="hidden">
+  <path d="M249 23H316L319 61Q289 67 273 106L251 97Z" fill="#faeddb"/>
+  <clipPath id="earEdge"><path d="M275 106Q253 62 259 34Q262 19 315 65L308 80L289 92Z"/></clipPath>
+  <g id="earTurn" clip-path="url(#earEdge)"><image data-paint="" x="-2170" y="-2716" width="3584" height="5376"/></g>
+ </g>
+ <g id="catLids" fill="#191b19" opacity="0">
+  <path d="M297 118Q310 118 326 125L325 137L298 134ZM354 119Q370 107 390 106L386 120L357 132Z"/>
+  <path d="M298 124Q311 131 325 129M356 125Q375 124 388 111" stroke="#0d0f0e" stroke-width="3.5" fill="none"/>
+ </g>
+</g>
+<path fill="#faeddb" d="M461 201L478 197L478 179L495 179L509 201L502 217L521 244V266L469 256L473 225L460 224Z"/>
+<defs>
+<linearGradient id="doveBody" x1=".2" y1=".1" x2=".46" y2=".96"><stop stop-color="#252628"/><stop offset=".5" stop-color="#44443b"/><stop offset="1" stop-color="#141817"/></linearGradient>
+<linearGradient id="doveWing" x1=".62" y1=".1" x2=".2" y2=".9"><stop stop-color="#585447"/><stop offset=".35" stop-color="#393b34"/><stop offset="1" stop-color="#1a1c1a"/></linearGradient>
+</defs>
+<g transform="translate(0 44.27083) scale(.26041667)">
+<path fill="#fbedda" d="M198 126Q260 139 304 155L322 136L346 122L347 111L365 111L382 119L389 117L405 117L426 135L444 184L488 186L504 198L502 210L447 215L445 228L425 229L413 209L342 195L320 211L299 206L290 181Q246 159 192 137Z"/>
+<path id="birdWire" d="M185 130Q350 193 518 203" fill="none" stroke="#252622" stroke-width="4.9" stroke-linecap="round"/>
+<path d="M183 128Q335 184 521 205M185 134Q363 197 519 205" stroke="#161815" stroke-width="1.4" fill="none" opacity=".85"/>
+<path d="M197 132Q281 162 304 165M356 182L400 191M446 196L493 201" fill="none" stroke="#a09073" stroke-width="1.4"/>
+<path d="M474 199L501 198L524 201L519 205L505 203Z" fill="#282823"/><g id="left028">
+<path d="M326 171L308 200L307 203L311 204L324 188L315 205L319 206L338 174Z" fill="#21221e" stroke="#161918" stroke-width="1.2"/>
+<path d="M339 170L337 178L333 179M349 171L351 180L354 182" stroke="#201e18" stroke-width="2.3" fill="none"/>
+<path d="M320 170Q323 146 341 135Q348 130 349 122Q353 111 364 115Q370 116 373 124L380 127L372 129Q366 131 369 142Q374 159 357 170Q346 177 320 170Z" fill="url(#doveBody)" stroke="#1b1c1a" stroke-width="1.55"/>
+<path d="M322 168Q329 142 349 137Q361 145 345 157L337 165L341 159Z" fill="url(#doveWing)" stroke="#242621" stroke-width="1.2"/>
+<path d="M322 166Q346 158 352 145Q351 157 322 166M345 143L351 137L349 144Z" fill="#bca784"/>
+<path d="M326 159L344 147M356 133L362 136M347 162L338 169" stroke="#747061" fill="none" stroke-width=".85"/>
+<circle cx="364" cy="123" r="2.55" fill="#111613"/><circle cx="364.6" cy="122.6" r="1.35" fill="#decbaa"/>
+</g>
+<g id="right028">
+<path d="M418 183L429 224L433 223L431 207L437 222L441 220L429 183Z" fill="#23251f" stroke="#1a1b17" stroke-width="1.2"/>
+<path d="M408 182L405 190L402 190M417 186L416 193L421 194" fill="none" stroke="#201e18" stroke-width="2.3"/>
+<path d="M381 130L389 127Q395 117 406 122Q412 125 413 137Q413 143 420 145Q433 153 435 179L439 190L428 187Q394 188 391 161Q389 151 393 140Q393 134 388 132Z" fill="url(#doveBody)" stroke="#1b1c1a" stroke-width="1.55"/>
+<path d="M414 145Q427 144 433 174L436 188L424 178L427 184Q407 168 410 153Z" fill="url(#doveWing)" stroke="#1c201e" stroke-width="1.1"/>
+<path d="M410 155Q408 142 422 148L424 152Q414 148 413 155ZM416 164L428 176L418 170Z" fill="#c0a781"/>
+<path d="M397 145L412 139M398 151L407 146M420 158Q428 163 431 174" stroke="#787268" fill="none" stroke-width="1.2"/>
+<circle cx="397" cy="129" r="2.5" fill="#111513"/><circle cx="396.7" cy="128.5" r="1.3" fill="#e3ceae"/>
+</g></g>
 <path fill="#faeddb" d="M479 151L494 151L498 197H478Z"/>
 <g id="sneaks028"><g id="shoe0028"><path d="M488 149L482 188M490 149L490 189" stroke="#493f35" fill="none"/>${cut('boot0')}</g>
 <g id="shoe1028"><path d="M489 149Q480 176 490 225M491 149L495 225" stroke="#33332d" fill="none"/>${cut('boot1')}</g></g>
-<g transform="translate(257 490) scale(1.13) translate(-423 -302)">${cut('tag')}</g>
-<g id="empty028"><path fill="#322e25" d="M88 406L99 407L98 458L86 459Z"/><path stroke="#cab78b" stroke-width="2" d="M89 409q3 8 8 0" fill="none"/></g>
+<g transform="translate(257 490) scale(1.13) translate(-423 -302)"><g id="tag028">
+${cut('tag','flyerPaper')}
+<g transform="translate(394.79167 267.70833) scale(.10416667)">
+<defs>
+<linearGradient id="flyerStock" x1="0" x2="1" y1="0" y2=".13">
+<stop stop-color="#f5d9b2"/><stop offset=".23" stop-color="#ffe7c2"/><stop offset=".57" stop-color="#f9deb9"/><stop offset=".87" stop-color="#f5d7ac"/><stop offset="1" stop-color="#eac89d"/>
+</linearGradient>
+</defs>
+<path fill="url(#flyerStock)" d="M179 160Q222 155 254 156L282 153 326 162 366 172 391 189 395 294 387 316 371 324 340 322 307 315 273 310 246 316 198 311 181 286 176 207Z"/>
+<path d="M216 158L213 218L221 264L219 322M360 167L350 194L356 278L360 333" fill="none" stroke="#b0885f" stroke-width="3" opacity=".47"/>
+<g fill="#282923" stroke="#25221e" stroke-width="2" stroke-linejoin="round" fill-rule="evenodd">
+<path d="M218 165Q249 163 250 201L253 265Q253 300 224 304Q192 307 190 273L187 199Q185 169 218 165ZM219 185Q207 185 208 202L211 269Q212 285 223 283Q233 282 232 265L230 203Q230 184 219 185Z"/>
+<path d="M263 209L262 197Q262 164 291 167Q321 168 321 204Q322 222 310 241L286 281L322 283L323 305L265 301L265 282L295 231Q304 216 301 199Q299 188 291 187Q281 186 282 202L282 210Z"/>
+<path d="M358 179C387 184 389 223 375 246C395 264 391 326 362 319C328 314 327 261 341 241C326 221 329 175 358 179ZM358 198C347 195 348 232 359 234C370 236 368 201 358 198ZM359 255C347 252 349 296 362 299C374 301 371 257 359 255Z"/>
+</g>
+<path d="M184 218l16 -4m44 56l8 -2m23 -70l9 3m17 57l13 -4m29 -46l8 -4m14 84l11 -3" stroke="#f8dfb0" opacity=".34" stroke-width="3"/>
+<path d="M181 233l8 -5 -2 9ZM257 280l4 3 -6 4ZM372 171l6 2 -2 4ZM212 312l10 -2 -8 6Z" fill="#85603d" opacity=".62"/>
+<path d="M179 160Q279 139 391 189L392 313Q308 301 188 303Z" fill="url(#papergrit)" opacity=".88"/>
+</g></g>
+</g>
 
-<path fill="#201f19" d="${clips.door}"/>
-${Array.from({length:10},(_,i)=>'<path d="M335 '+(578-i*4)+'l78 -6 -4 -4 -71 5Z" fill="'+['#b39d7d','#e0caa9','#a5977b'][i%3]+'" stroke="#4d4237"/>').join('')}
-<path d="M337 537l15 -12 50 -4 7 11Z" fill="#ccbc9f"/><path d="M348 533l55 -5m-50 2l45 -4" stroke="#484238"/>
-<g id="hinge028">${cut('door')} ${cut('leaf')}</g>
 <path id="curl028" fill="#dfccac" stroke="#544637" stroke-width=".7"/>
-<path d="M87 479Q88 519 97 509L102 482Z" fill="#272821" opacity=".82"/>
-<path id="flex028" d="M90 473C82 532 101 524 100 477" stroke="#baaa8d" stroke-dasharray="1.2 .8" fill="none"/>
 <g fill="none" stroke="#f9e4ad" stroke-width=".7">${[308,329].map((x,i)=>'<g transform="translate('+x+' '+(i?670:673)+') scale(1 .62)"><path id="hub'+i+'" d="M-3 0H3M0 -3V3"/></g>').join('')}</g>
 <rect id="shadow028" width="534" y="610" height="200" fill="url(#sun028)"/>
 </g>
@@ -95,7 +169,7 @@ ${Array.from({length:10},(_,i)=>'<path d="M335 '+(578-i*4)+'l78 -6 -4 -4 -71 5Z"
 <path d="M3 9L9 2L156 1Q164 2 165 10L166 69L161 77L7 81L1 75Z" fill="#373328" stroke="#211f1b"/>
 <g clip-path="url(#frame028)">
 <path fill="url(#cream028)" d="M0 0H165V78H0Z"/>
-<g clip-path="url(#trim028)"><g transform="scale(1.13 2.02) rotate(6.5) translate(-184.8 -397.8)"><use href="#wash028"/></g></g>
+<g clip-path="url(#trim028)"><g transform="scale(1.13 2.02) rotate(6.5) translate(-184.8 -397.8)"><image data-paint="" width="533.333" height="800"/></g></g>
 <path d="M5 70L4 8L10 4L154 3L159 7L158 70L154 73L9 74Z" stroke="#443a2b" stroke-width=".85" fill="none"/>
 <path d="M2 32L9 24L8 13L16 6L4 7ZM151 73L160 60L161 72Z" fill="#b16929"/>
 <path d="M10 51L152 50.5" stroke="#483e31" stroke-width=".95"/>
@@ -107,7 +181,7 @@ ${Array.from({length:10},(_,i)=>'<path d="M335 '+(578-i*4)+'l78 -6 -4 -4 -71 5Z"
 <g transform="translate(13 85) rotate(2)">
 <path d="M0 5L5 0L127 0L133 4L134 35L130 40L4 41L0 38Z" fill="#363126" stroke="#262721"/>
 <path d="M1 5L5 1L127 1L131 5L131 34L128 38L2 38Z" fill="url(#ochre028)"/>
-<g clip-path="url(#goldrim028)"><g transform="rotate(4) translate(-216 -333)"><use href="#wash028"/></g></g>
+<g clip-path="url(#goldrim028)"><g transform="rotate(4) translate(-216 -333)"><image data-paint="" width="533.333" height="800"/></g></g>
 <path d="M4 4L128 3L129 35L5 36ZM66 4V36" stroke="#51402b" fill="none" stroke-width=".95"/>
 <path d="M9 20.2L16.8 14.4L16.6 18.4L25 18.2L25.2 21.4L16.7 21.5L16.8 25.5ZM123 19.6L115.4 14.5L115.5 18.3L107 18.5L107 21.4L115.6 21.3L115.5 25.4Z" fill="#292923"/>
 <g stroke="#292923" fill="none" stroke-linejoin="round" stroke-linecap="square"><g id="backInk"></g><g id="nextInk"></g></g>
@@ -115,7 +189,7 @@ ${Array.from({length:10},(_,i)=>'<path d="M335 '+(578-i*4)+'l78 -6 -4 -4 -71 5Z"
 <path d="M158 135L199 143L197 197L157 190Z" fill="#232823"/>
 <g id="meter028" transform="matrix(.69 .131 -.02 .811 10 -226)"></g>
 </g>
-${cut('pre')}
+
 <g id="signal028">${lamp}</g>
 </g><g id="targets028"></g>`)
 const tr=(id,s)=>el(id).setAttribute('transform',s)
@@ -124,27 +198,24 @@ window.fit028=()=>{
  if(!w||!h)return
  const scale=Math.min(1.095,Math.max(1,533.333*h/w/800)),height=Math.max(800,533.333*h/w/scale),extra=height-800,top=extra*.53;tr("art028","scale(1 "+scale+")");tr("targets028","scale(1 "+scale+")")
  street.setAttribute('viewBox','0 '+(-top*scale)+' 533.333 '+(height*scale))
- if(el('top028').tagName==='svg'){el('top028').setAttribute('y',-top);el('top028').setAttribute('height',top+.25)}
  el('bottom028').setAttribute('height',70+extra-top)
 }
 fit028()
 el('meter028').append(el('Walking_figure_LED_array'))
-window.wet028=(d,r,v)=>{el('wet028').append(d,r,el('leakFlow'));el('vapor028').append(v)}
-window.pose028=p=>tr('hinge028','translate(0 584) skewY(-3) translate(0 17) matrix(1 0 '+(.43*Math.sin(1.65*p))+' '+(Math.cos(p*1.65)-p*.12)+' 0 0) translate(0 -17) skewY(3) translate(0 -584)')
+window.wet028=(d,r,v)=>{el('wet028').append(d,r);el('vapor028').append(v)}
 window.pair028=(t,l,r,a,s)=>{
- tr('right028','translate('+(-t*.133)+' '+(-t*.02-s*s*.5)+') rotate('+(-5*l-5*r)+' 107 92)')
- tr('left028','rotate('+(4*l+6*a)+' 89 91)')
+ const dx=4-t*.50
+ tr('right028','translate('+dx+' '+(dx*.164-s*s*.9)+') rotate('+(-4.5*l-4*r)+' 413 191)')
+ tr('left028','translate(-4 -.82) rotate('+(3.8*l+4*a)+' 342 178)')
 }
 window.motion028=(k,v,z)=>{
  if(k==='bill')tr('tag028','translate(423 279) skewX('+(-4*v)+') scale(1 '+(1-.085*v)+') translate(-423 -279)')
- if(k==='page'){tr('leaf028','rotate('+(-1.1*v)+' 338 502)');el('curl028').setAttribute('d',v<.03?'':'M412 548q-2 '+(13-8*v)+' -15 18L412 565Z')}
- if(k==='wire'){tr('sneaks028','translate(0 '+v+')');el('line028').setAttribute('d','M16 63Q92 '+(100+4*v)+' 158 98')}
+ if(k==='page'){el('curl028').setAttribute('d',v<.03?'':'M412 548q-2 '+(13-8*v)+' -15 18L412 565Z')}
+ if(k==='wire'){tr('sneaks028','translate(0 '+v+')');el('birdWire').setAttribute('d','M185 130Q350 '+(193+2*v)+' 518 203')}
  if(k.startsWith('shoe'))tr(k+'028','rotate('+v+' 489 149) rotate('+z+' 489 '+(k==='shoe0'?185:224)+')')
- if(k==='cord')el('flex028').setAttribute('d','M90 473C'+(82+v*.35)+' 532 '+(101+v*.35)+' 524 100 477')
  if(k==='reels')for(let i of [0,1])tr('hub'+i,'rotate('+v+')')
  if(k==='sun')el('shadow028').setAttribute('opacity',Math.min(1,Math.abs(v-12)/6))
 }
-let intro=!matchMedia('(prefers-reduced-motion:reduce)').matches&&!location.search.includes('open='),real=2
 function lamps(n){for(let i=0;i<3;i++)el('lens'+i).style.opacity=n===i?1:0}
 const amber=['#f65729','#ffbe44','#5be2ad']
 // The side-facing signal is foreshortened behind the left edge of the metal housing.
@@ -165,10 +236,26 @@ for(let i=0;i<3;i++){
  <path d="M-7 -12l4 -.8 -1.5 1.5M-3 13l3 -1 -1 2M2 -5l1 -3 .5 1" fill="#f2b367" opacity=".68"/><path d="M-11 -7L-6 -9M-4 10L-3 12M2 -10L2 -7" stroke="#af946d" stroke-width=".55"/>
  </g>`)
 }
-window.signal028=(a,b)=>{for(let i=0;i<3;i++)el('edge028'+i).style.opacity=i===b?1:0;real=a;if(!intro)lamps(a)}
-function reveal(){intro=false;lamps(real);el('paint028').style.opacity=1;el('pre028').style.opacity=0}
-for(let i=0;i<3;i++)el("edge028"+i).style.opacity=i===0?1:0;const img=new Image();img.src='wash.png'
-if(intro){lamps(0);setTimeout(()=>lamps(1),430);setTimeout(()=>lamps(2),810);Promise.all([img.decode().catch(()=>{}),new Promise(r=>setTimeout(r,1080))]).then(reveal)}else reveal()
+window.signal028=(a,b)=>{for(let i=0;i<3;i++)el('edge028'+i).style.opacity=i===b?1:0;lamps(a)}
+// Use the same decoded resource in each painted layer. WebKit can leave SVG
+// use instances empty when a source image's href is populated after cloning.
+window.imageReady=(async()=>{
+ const layers=[...street.querySelectorAll('image[data-paint]')]
+ if(!layers.length)throw Error('No street layers')
+ const mount=async url=>{
+  const decoded=new Image()
+  decoded.src=url
+  await decoded.decode()
+  if(!decoded.naturalWidth)throw Error('Blank artwork')
+  await Promise.all(layers.map(layer=>new Promise((resolve,reject)=>{
+   layer.onload=resolve
+   layer.onerror=()=>reject(Error('Failed to draw street'))
+   layer.setAttribute('href',url)
+  })))
+ }
+ try{await mount('corner.webp')}catch{await mount('wash.png')}
+})()
+window.imageReady.catch(()=>{})
 // Single stroke signwriter alphabet, in units of cap height 16.
 const glyphs={
  A:'M0 16L3 0 6 16M1 11H5',B:'M0 16V0H3Q6 0 6 4T3 8H0M3 8Q6 8 6 12T3 16H0',
@@ -222,17 +309,26 @@ function hot(id,x,y,w,h,a,label,angle=0){
  if(a!==null)n.dataset.action=a
  target.append(n);return n
 }
-for(let id of ['phone','mail','news','side','shoes','flyer','lovebirds','leak'])el(id).id='prior-'+id
 hot('sky028',-200,-400,940,1700,null,'Street ambience').setAttribute('class','aim')
 for(let i=0;i<3;i++)hot('go'+i,270,23+i*52,102,52,i,'Play mix')
 hot('stop028',122,114,110,101,'toggle','Play or pause')
-hot('mast028',189,208,93,52,'toggle','Play or pause')
 hot('after028',159,246,148,52,0,'After Dark',14)
+const profile=document.createElementNS(ns,'a')
+profile.id='mast028'
+profile.setAttribute('href','https://www.instagram.com/rhythm_research/')
+profile.setAttribute('target','_blank')
+profile.setAttribute('rel','noopener noreferrer')
+profile.setAttribute('aria-label','Rhythm Research on Instagram (opens in a new tab)')
+profile.setAttribute('class','aim')
+const mastFace=document.createElementNS(ns,'path')
+mastFace.setAttribute('d','M195 226L289 199L295 202L296 246L199 268L195 264Z')
+profile.append(mastFace)
+target.append(profile)
 hot('gold028',208,327,147,52,1,'Golden Hour',-3)
 hot('open028',183,388,151,54,2,'Open Frequency',-6)
 hot('lovebirds',48,48,92,65,3,'Lovebirds')
 hot('shoes',454,161,79,113,null,'Sneakers under the Chandelier')
-hot('flyer',222,459,83,94,null,'Call 516')
+hot('flyer',222,459,83,94,null,'028 flyer — Play Night Bus')
 hot('phone',20,282,158,246,null,'Lift receiver')
 const mailbox=document.createElementNS(ns,'path')
 mailbox.id='mailbox-art'

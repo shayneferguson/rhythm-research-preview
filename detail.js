@@ -14,11 +14,6 @@ for(let i=0;i<44000;i++){
 let tex=grit.toDataURL()
 let paper=document.createElement('style')
 paper.textContent=`
-#letter,#paper{background-color:#f5e5cb!important;background-image:url(${tex}),linear-gradient(109deg,#d6bf9e55,transparent 27%,#fff8de70 52%,#bc93522b 94%,#66452038)!important}
-#letter{background-size:160px 160px,cover!important;background-repeat:repeat,no-repeat!important;border-block:4px solid #a24a26!important} #letter .send,#paper .front h2,#paper .brief b{color:#a44a1c}
-#paper .front figure svg{filter:sepia(.35) saturate(.84) contrast(1.12)}
-#paper .presscut svg,#paper .evidence svg{filter:sepia(.45) contrast(1.08)}
-#letter .postmark{filter:sepia(.22) contrast(1.1)}
 .dark #pigment{filter:brightness(.67) saturate(.73) !important}
 .dark #evening{opacity:.52!important;mix-blend-mode:multiply}
 #street .aim{touch-action:none}
