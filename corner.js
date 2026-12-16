@@ -1,4 +1,22 @@
 let draft=''
+function dismissOutside(panel,close){
+ // Native backdrops target their dialog. Require both ends of the gesture outside.
+ let outside=false
+ function background(e){
+  if(panel.id==='dial')return e.target===panel||e.target.classList.contains('instrument')
+  if(e.target!==panel)return false
+  const r=panel.getBoundingClientRect()
+  return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom
+ }
+ panel.addEventListener('pointerdown',e=>{outside=e.isPrimary&&e.button===0&&background(e)},true)
+ panel.addEventListener('pointercancel',()=>{outside=false})
+ panel.addEventListener('close',()=>{outside=false})
+ panel.addEventListener('click',e=>{
+  const dismiss=outside&&background(e)
+  outside=false
+  if(dismiss&&panel.open)close()
+ })
+}
 function show(id,reply=false){
  const panel=$(id==='mail'?'letter':'paper')
  if(id==='mail') $('note').placeholder=reply?'Tell me about your project. Include a beat title or demo link if you have one.':'Send a message…'
@@ -18,7 +36,7 @@ for(const id of ['mail','news']){
  panel.onclose=()=>document.body.classList.remove(id)
   panel.addEventListener('close',()=>{if(!document.querySelector('dialog[open]'))soundscape.action(id==='mail'?'mailOut':'pressOut',id==='mail'?-.4:.44)})
  panel.querySelector('.close').onclick=()=>panel.close()
- panel.onclick=e=>{if(e.target===panel){const r=panel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)panel.close()}}
+ dismissOutside(panel,()=>panel.close())
 }
 $('write').onclick=()=>{$('paper').close();show('mail',true)}
 $('letter').querySelector('form').onsubmit=e=>{
@@ -242,7 +260,7 @@ const soundscape=(()=>{
  function event(name,pan=0,to=pan){
   if(!decoded||!enabled||blocked()||active||clock()<quietUntil)return false
   if(playing()&&['dispatch','stereo'].includes(name))return false
-  active=move(name,background,pan,1,to)
+  active=move(name,background,pan,name==='relay' ? 0.126 : 1,to)
   quietUntil=clock()+clips[name][1]+.55
   return true
  }
@@ -299,7 +317,12 @@ const soundscape=(()=>{
   try{
    connectCorner()
    background=ctx.createGain();air=ctx.createGain();objects=ctx.createGain()
-   for(const bus of [background,air,objects])bus.connect(ctx.destination)
+   const ambience=ctx.createGain()
+   ambience.gain.value=10**(-6/20)
+   ambience.connect(ctx.destination)
+   background.connect(ambience)
+   air.connect(ambience)
+   objects.connect(ctx.destination)
    air.gain.value=0
    started=true;late=afterMidnight()
    for(const layer of skies)layer.setAttribute('aria-pressed',String(enabled))
@@ -557,20 +580,25 @@ dial.onkeydown=e=>{if(e.repeat||e.metaKey||e.ctrlKey||e.altKey)return;if(/^[0-9*
 let returning=false,position=0,receiverFrame=0
 const reducedPhone=matchMedia('(prefers-reduced-motion:reduce)')
 const handset=$('dialHandset'),hook=$('dialHook'),flex=$('flex').children
-let reach=200
+let reach=200,wideCall=false
 function measureCord(){
  const box=handset.ownerSVGElement.getBoundingClientRect()
- if(box.width)reach=150+box.left*170/box.width
+ wideCall=window.innerWidth>=768 && window.innerWidth>=dial.offsetWidth*1.92
+ dial.style.translate=wideCall?'34% 0':''
+ if(wideCall)reach=64
+ else if(box.width)reach=150+box.left*170/box.width
 }
 function receiver(p){
  position=p
  $('dialTips').style.opacity=Math.max(0,1-p*5)
  const lift=1-(1-p)**3
  const pull=p*p
- const x=98-18*lift-reach*pull,y=401-85*lift-75*pull
+ const x=98-18*lift-reach*pull,y=wideCall?401-69*lift+14*pull:401-85*lift-75*pull
  handset.setAttribute('transform','translate('+(x-85)+' '+(y-401)+') rotate('+(-16*lift)+' 85 401)')
  for(const arm of [hook,$('dialTips')])arm.setAttribute('transform','translate(0 '+(-4*Math.min(1,lift*2))+')')
- const d='M'+x+' '+y+' C'+(x-44+66*p)+' '+(471-122*pull)+' '+(187-51*p)+' '+(467-18*pull)+' 114 401'
+ const d=wideCall
+  ? 'M'+x+' '+y+' C'+(x-44+37*p)+' '+(471-12*pull)+' '+(187-75*p)+' '+(467+2*pull)+' 114 401'
+  : 'M'+x+' '+y+' C'+(x-44+66*p)+' '+(471-122*pull)+' '+(187-51*p)+' '+(467-18*pull)+' 114 401'
  for(const wire of flex)wire.setAttribute('d',d)
 }
 function moveReceiver(target,finish){
@@ -600,6 +628,11 @@ function hangUp(after){
   if(after)after()
  })
 }
+// Keep the lifted receiver and cord clickable as part of the phone, even beyond the dialog bounds.
+for(const shape of dial.querySelectorAll('.instrument svg :is(path,rect,circle,ellipse,polygon,text,line,polyline)')){
+ shape.style.pointerEvents='visiblePainted'
+}
+dismissOutside(dial,()=>hangUp())
 dial.addEventListener('cancel',e=>{e.preventDefault();hangUp()})
 dial.addEventListener('close',()=>{
  if(dial.open)return
