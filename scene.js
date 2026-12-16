@@ -72,11 +72,39 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
 <svg id="bottom028" width="533.333" y="729.85" viewBox="0 730 533.333 70" preserveAspectRatio="none"><image data-paint="" width="533.333" height="800"/></svg>
 <svg width="533.333" height="730.9"><image id="wash028" data-paint="" width="533.333" height="800"/></svg>
 </g></g>
-<g id="wideFinish" display="none" fill="none" stroke="#292a25" stroke-linecap="round">
- <path stroke-width="1.45" d="M-160 -64Q-2 64 51 76M-1350 -291Q-492 170 -2 138Q81 140 153 119L210 105M484 105Q642 55 768 -43M485 135Q510 132 530 125Q798 167 1670 -148"/>
- <path stroke-width=".83" d="M-882 -48Q-390 91 -9 145Q54 138 95 132Q147 124 218 106M-656 -85Q-178 185 -4 141L6 140M575 -22L511 32Q494 44 465 52M489 150L530 129Q731 213 1504 -109M516 151L530 146Q924 142 1561 -96"/>
- <path stroke-width=".55" opacity=".78" d="M-190 119Q-84 140 -5 139L41 138M51 77L20 61L-11 38L-28 27M540 135L562 140L598 145"/>
- <path stroke-width="1" d="M-109 131l-2 4 4 2 2-4 -3-2 -1 6m6-4 -1 3M527 127l4-4 2 5 -3 3 -3-6 7 2 4-2M594 143l-2 4 5-1 -1-3"/>
+<g id="wideFinish" display="none" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
+ <defs>
+  <linearGradient id="westLead" gradientUnits="userSpaceOnUse" x1="-610" x2="222" y1="0" y2="0">
+   <stop stop-color="#474337" stop-opacity=".39"/><stop offset=".46" stop-color="#403d34" stop-opacity=".56"/><stop offset=".74" stop-color="#393833" stop-opacity=".72"/><stop offset=".92" stop-color="#252927" stop-opacity=".85"/><stop offset="1" stop-color="#292b28" stop-opacity=".56"/>
+  </linearGradient>
+  <linearGradient id="eastLead" gradientUnits="userSpaceOnUse" x1="490" x2="1110" y1="0" y2="0">
+   <stop stop-color="#282925" stop-opacity=".56"/><stop offset=".09" stop-color="#252824" stop-opacity=".84"/><stop offset=".36" stop-color="#34352e" stop-opacity=".72"/><stop offset=".71" stop-color="#424238" stop-opacity=".53"/><stop offset="1" stop-color="#4a463c" stop-opacity=".4"/>
+  </linearGradient>
+ </defs>
+ <g opacity=".86" stroke="url(#westLead)">
+  <!-- Follow both edges of the painted bird wire into the top crop. -->
+  <path stroke-width="1.51" d="M-120 -33Q-58 22 3 56.9L19.2 65.3"/>
+  <path stroke-width=".64" opacity=".78" d="M-109 -29Q-46 32 4 55.3L15 61Q41 62 58 64.7"/>
+  <path stroke-width=".73" opacity=".67" d="M-70 -18L11 14.2Q38 25 62 40"/>
+  <!-- The three lower spans converge at the pole clamp. -->
+  <path stroke-width="1.19" d="M-1410 -318C-1010 -93 -617 56 -297 109.4Q-211 124.5 -114 133.1L-106 133.6Q-34 139.3 13 138.3C82 138.1 148 119.2 217.8 100.6"/>
+  <path stroke-width=".78" opacity=".87" d="M-1170 -116Q-561 66 -115 133.1Q-54 142.5 -9 144.3C50 146 120 126.4 162 115.5Q195 106 217.8 100.6"/>
+  <path stroke-width=".93" opacity=".78" d="M-745 -118C-483 27 -207 159 -80 145.2Q-22 139.7 14 138.3"/>
+ </g>
+ <g opacity=".88" stroke="url(#eastLead)">
+  <path stroke-width=".69" opacity=".69" d="M513.6 51.8Q526 48.8 531 43.4L556 22.6Q580 3 608 -25"/>
+  <path stroke-width="1.39" d="M506 100.4L514.2 97Q568 69 612 47.3Q672 17 725 -24"/>
+  <path stroke-width=".69" opacity=".83" d="M514.2 97Q550 81 582 62.3L612 47.3"/>
+  <!-- The splice immediately above the lace loop carries two separate lines. -->
+  <path stroke-width=".92" d="M488.6 135.8Q513 131 531.1 122.4C672 97 879 43 1155 -68"/>
+  <path stroke-width="1.18" d="M510.5 132.8Q521 131 531 129.5L539 130.7C685 152 1002 66 1510 -119"/>
+  <path stroke-width=".96" d="M490.4 146.1Q515 138.7 531 129.5Q554 146.8 597.7 147.9C724 152 1042 55 1399 -75"/>
+  <path stroke-width=".87" opacity=".85" d="M506 150.2Q521 149.3 531 146.3Q562 147.1 597.7 147.9C799 147 1120 74 1640 -109"/>
+ </g>
+ <g stroke="#36352f" opacity=".66" stroke-width=".92">
+  <path d="M-115 133.1l3-1 4 3 2-2 -5-2 -1 4 5 .3 1-1.8M-111 131.5l-.5 4.3M-298 109.2l2-1.2 3 2.6 -4 .4 -1-1.8"/>
+  <path d="M527.4 130.4l2-2.7 4 .4 1.1 3 -4.4.5 -2.7-1.2 5.4-1.3M531 129.5l.4 3.4M595 147.8l1-1.7 4 .6 -1 2.3 -4-.1Z"/>
+ </g>
 </g>
 <g id="postShadows028" fill="#121716">
  <path opacity=".64" d="M398 349L438.3 351L438.4 362Q432 360 425 360.5L414 360L411 360.5L402 361L398 362Z"/>
