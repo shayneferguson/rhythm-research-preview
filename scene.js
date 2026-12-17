@@ -364,17 +364,17 @@ for(let i=0;i<3;i++){
  const color=amber[i],y=[52,105,158][i]
  el('signal028').insertAdjacentHTML('afterbegin',`<g class="visorSide" transform="translate(${[279,279.5,280][i]} ${y}) rotate(-1)">
  <defs><clipPath id="slit${i}"><path d="M-3.8 -7.8Q-1 -12 1 -10C3 -6 3 8 .3 11Q-3 12 -3.8 4Z"/></clipPath></defs>
- <path d="M4 -17L-2 -14L-6 -11L-6 13L-2 16L4 13Z" fill="#7c512b" stroke="#261f16" stroke-width=".9"/>
- <path d="M4 -15L2 -13L3 9L4 11M-5 13L-2 14L3 12" stroke="#e2994a" stroke-width=".85" fill="none"/>
- <path d="M-5 -10Q-1 -16 2 -12Q5 -6 2 10Q-1 17 -5 10Z" fill="#242321" stroke="#161713" stroke-width=".9"/>
- <g clip-path="url(#slit${i})"><path d="M-5 -12H4V13H-5Z" fill="${color}" opacity=".12"/>
- <g id="edge028${i}" style="transition:opacity 90ms"><path d="M-5 -12H4V13H-5Z" fill="${color}" opacity=".86"/>
- <path d="M-2 -7Q-3 2 -.6 8" fill="none" stroke="#fff2b1" opacity=".45" stroke-width=".9"/></g>
+ <path d="M4 -17L-2 -14L-6 -11L-6 13L-2 16L4 13Z" fill="var(--shell,#7c512b)" stroke="var(--seam,#261f16)" stroke-width=".9"/>
+ <path d="M4 -15L2 -13L3 9L4 11M-5 13L-2 14L3 12" stroke="var(--rim,#b07d42)" stroke-width=".85" fill="none"/>
+ <path d="M-5 -10Q-1 -16 2 -12Q5 -6 2 10Q-1 17 -5 10Z" fill="var(--socket,#242321)" stroke="#161713" stroke-width=".9"/>
+ <g clip-path="url(#slit${i})"><path d="M-5 -12H4V13H-5Z" fill="var(--bulb${i},${color})" opacity=".12"/>
+ <g id="edge028${i}" style="transition:opacity 90ms"><path d="M-5 -12H4V13H-5Z" fill="var(--bulb${i},${color})" opacity=".86"/>
+ <path d="M-2 -7Q-3 2 -.6 8" fill="none" stroke="var(--glint,#fff2b1)" opacity=".45" stroke-width=".9"/></g>
  ${Array.from({length:12},(_,j)=>'<path d="M-5 '+(j*1.9-10)+'l9 -2" stroke="#140e08" stroke-width=".36" opacity=".43"/>').join('')}
  </g>
- <path d="M3 -12Q0 -15 -6 -13L-12 -10L-12.6 -4L-6 -5L-.8 -8Z" fill="#302b22" stroke="#1c1b18" stroke-width=".65"/>
- <path d="M1 -12Q-5 -13 -11 -9L-12 -6L-10 -9L-3 -10Z" fill="#d28b43"/>
- <path d="M-7 -12l4 -.8 -1.5 1.5M-3 13l3 -1 -1 2M2 -5l1 -3 .5 1" fill="#f2b367" opacity=".68"/><path d="M-11 -7L-6 -9M-4 10L-3 12M2 -10L2 -7" stroke="#af946d" stroke-width=".55"/>
+ <path d="M3 -12Q0 -15 -6 -13L-12 -10L-12.6 -4L-6 -5L-.8 -8Z" fill="var(--lip,#302b22)" stroke="#1c1b18" stroke-width=".65"/>
+ <path d="M1 -12Q-5 -13 -11 -9L-12 -6L-10 -9L-3 -10Z" fill="var(--wear,#ae793d)"/>
+ <path d="M-7 -12l4 -.8 -1.5 1.5M-3 13l3 -1 -1 2M2 -5l1 -3 .5 1" fill="var(--chip,#c79a62)" opacity=".48"/><path d="M-11 -7L-6 -9M-4 10L-3 12M2 -10L2 -7" stroke="var(--hairline,#816d54)" stroke-width=".55"/>
  </g>`)
 }
 window.signal028=(a,b)=>{for(let i=0;i<3;i++)el('edge028'+i).style.opacity=i===b?'var(--side-light)':0;lamps(a)}
