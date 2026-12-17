@@ -185,8 +185,8 @@ body:is([data-phase=revealing],[data-phase=ready]) .corner-story{opacity:1}
 <h1>The<br>Corner<span aria-hidden="true" style="display:inline-block;width:0;height:0"></span></h1>
 <p>Every neighbourhood has one.</p>
 </header>
-</main><audio preload="none"></audio><div role="status" class="sr"></div><script src="scene.js?v=dusk38"></script><script src="corner01.js?v=quiet39"></script><div id="program-status" class="sr" role="status"></div>
-<script src="detail.js?v=turn36"></script><script src="corner.js?v=quiet39"></script><script>window.finishStreet()</script><script>
+</main><audio preload="none"></audio><div role="status" class="sr"></div><script src="scene.js?v=dusk38"></script><script src="corner01.js?v=visitors47"></script><div id="program-status" class="sr" role="status"></div>
+<script src="detail.js?v=turn36"></script><script src="corner.js?v=visitors47"></script><script>window.finishStreet()</script><script>
 // A single visitor. Only its small transparent drawing surface is repainted.
 ;(()=>{
  const title=document.querySelector('.corner-story h1')
@@ -206,6 +206,7 @@ body:is([data-phase=revealing],[data-phase=ready]) .corner-story{opacity:1}
  }
  function pivot(x,y,a){c.translate(x,y);c.rotate(a);c.translate(-x,-y)}
  // A bent wrist on recovery, spread primary feathers on the power stroke.
+ function pivotScale(x,y,w,h){c.translate(x,y);c.scale(w,h);c.translate(-x,-y)}
  function wing(phase,amount,far){
   const p=phase+(far?.32:0),lift=Math.sin(p),bend=(1+Math.cos(p))*.5
   c.save();c.translate(3,-25)
@@ -230,13 +231,16 @@ body:is([data-phase=revealing],[data-phase=ready]) .corner-story{opacity:1}
   const bob=press*6+flight*(1.7*Math.cos(beat-.4))+.7*Math.sin(t*3)*(1-flight)
   c.translate(0,bob);pivot(0,-22,flight*.53+press*.09-.16*pulse(t,1.07,1.25,1.54))
   if(fold>.02)wing(beat,fold,true)
-  c.save();pivot(-16,-15,tail)
+  c.save();pivot(-16,-15,tail);pivotScale(-16,-15,bird[6],1)
   paint('M-14 -23L-55 -6L-52 -3L-34 -7L-48 -2L-44 0L-10 -12Z',ink,ink)
   c.restore()
+  c.save();pivotScale(0,-19,bird[7],1)
   paint('M-29 -12Q-25 -26 -7 -36Q4 -42 7 -48L25 -44Q21 -39 24 -32C29 -13 12 -4 -5 -8Z',ink,ink,1.9)
-  c.save();pivot(12,-40,look-flight*.54)
+  c.restore();c.save();pivot(12,-40,look-flight*.54)
   paint('M4 -43Q8 -63 23 -57Q29 -55 30 -49L38 -46L29 -44Q26 -41 23 -35L8 -36Z',ink)
   paint('M4 -43Q8 -63 23 -57Q29 -55 30 -49L38 -46L29 -44Q26 -41 23 -35',null,ink,1.9)
+  if(id===2)paint('M26 -51Q40 -50 46 -43L27 -45Z',ink)
+  if(id===1)paint('M4 -44Q-4 -37 -9 -28Q25 -13 25 -39Z',ink)
   paint('M29 -49L38 -46L28 -45Z',ink)
   c.restore()
   c.save();pivot(0,-26,tilt)
@@ -250,62 +254,148 @@ body:is([data-phase=revealing],[data-phase=ready]) .corner-story{opacity:1}
    paint('M'+(sign*5-4*flight)+' '+(-11+bob)+'L'+(x-2)+' '+(y-4)+'L'+x+' '+y+'l5 0m-5 0l-3 1',null,ink,2.25)
   }
  }
- let raf,timer,epoch,waitUntil,ended=false,ready=false,pose,started=false
- const fast=new URLSearchParams(location.search).get('visit')==='early'
- const approach=1.32,leap=10.9,end=12.7
+ // A shuffled bag keeps visits intermittent and prevents runs of the same bird.
+ const query=new URLSearchParams(location.search),tour=query.get('visit')==='tour'
+ const birds=[
+  // map coordinates, scale, facing, cadence, tail length, build
+  ['Sparrow',87,287,.79,1,1.32,.73,1.07],
+  ['Pigeon',325,323,1.03,-1,.89,.9,1.18],
+  ['Crow',488,459.5,1.13,-1,.77,1.15,1.03],
+  ['Dove',57,81.4,.88,1,1.03,1.18,.94],
+  ['Blackbird',182,466.7,.92,1,1.12,1.29,.92],
+  ['Finch',0,0,1,1,1,1,1]
+ ]
+ const hit=document.createElement('button')
+ hit.type='button'
+ hit.style.cssText='position:fixed;z-index:3;pointer-events:auto;touch-action:manipulation;padding:0;border:0;background:transparent;appearance:none;-webkit-tap-highlight-color:transparent;cursor:inherit;border-radius:50%'
+ let id=-1,bird,bag=[],previous=-1,first=true,night,frame,timer,epoch,leap,end,pose,started=false,caught=false
+ const approach=1.32
+ const sky=$('art028')
+ const dark=()=>document.body.classList.contains('dark')
+ const enabled=i=>i===5?title.offsetWidth>0:tour||(i!==2||dark())
+ function choose(){
+  if(tour){
+   first=false
+   const next=(previous+1)%birds.length
+   return enabled(next)?next:0
+  }
+  if(first&&enabled(5)){first=false;return 5}
+  first=false
+  if(night!==dark()){night=dark();bag=[]}
+  bag=bag.filter(enabled)
+  if(!bag.length){
+   bag=birds.map((_,i)=>i).filter(enabled)
+   for(let j=bag.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[bag[j],bag[k]]=[bag[k],bag[j]]}
+   if(previous===bag[0])bag.push(bag.shift())
+  }
+  return bag.shift()
+ }
+ function cancel(){
+  clearTimeout(timer);cancelAnimationFrame(frame)
+  hit.remove();canvas.remove();started=false
+ }
+ function schedule(){
+  cancel()
+  if(document.hidden)return
+  const gap=tour?1.7:first?(query.get('visit')==='early'?2.1:15+Math.random()*5):30+Math.random()*45
+  timer=setTimeout(begin,gap*1000)
+ }
+ function begin(){
+  if(document.hidden)return
+  id=choose();bird=birds[id];previous=id
+  caught=false;started=true
+  leap=approach+(tour?7:10+Math.random()*10)
+  end=leap+1.8
+  hit.setAttribute('aria-label','Catch the '+bird[0].toLowerCase()+' to play a hidden track')
+  epoch=performance.now()
+  place()
+ }
+ function catchIt(){
+  if(!started||caught||!hit.isConnected||(performance.now()-epoch)/1000>=leap-.12)return
+  caught=true;hit.remove()
+  catchTrack(id+5)
+  const now=(performance.now()-epoch)/1000
+  leap=Math.min(leap,now+1.25);end=leap+1.8
+  if(motion.matches){clearTimeout(timer);timer=setTimeout(schedule,1250)}
+ }
+ hit.addEventListener('click',catchIt)
+ function target(){
+  const {x,y,s}=pose,size=Math.max(44,76*s)
+  hit.style.width=hit.style.height=size+'px'
+  hit.style.left=(x-size/2)+'px';hit.style.top=(y-s*19-size/2)+'px'
+  if(!hit.isConnected)document.body.append(hit)
+ }
  function show(now){
   const t=(now-epoch)/1000
   const {x,y,s,box}=pose
-  if(t>=end){ended=true;canvas.remove();return}
+  if(t>=end){schedule();return}
+  if(t>=leap-.12)hit.remove()
+  else if(!caught&&t>=approach&&(!hit.isConnected||pose.moved))target()
   const u=clamp(t/approach),v=clamp((t-leap)/(end-leap))
   const slip=1-u
   const flight=1-ease((t-.68)/.57)+ease((t-leap)/.26)
   const fold=1-ease((t-1.25)/.24)+ease((t-leap+.12)/.16)
   // A short glide and two braking strokes, followed by an upstroke at contact.
-  const beat=2*Math.PI*(t<leap-1?4.65*t-.95*ease((t-.34)/.42)+.12:5.1*(t-leap)+.29)
+  const beat=2*Math.PI*bird[5]*(t<leap-1?4.65*t-.95*ease((t-.34)/.42)+.12:5.1*(t-leap)+.29)
   const press=pulse(t,1.32,1.43,1.68)+pulse(t,leap-.25,leap-.08,leap+.05)
-  const tail=.16-.06*press-.34*flight-.2*pulse(t,1.33,1.57,1.94)+.17*pulse(t,4,4.19,4.62)+.09*pulse(t,8.4,8.55,8.99)
+  const tail=.16+(id===4?.47*pulse(t,5.5,5.65,6.28):0)-.06*press-.34*flight-.2*pulse(t,1.33,1.57,1.94)+.17*pulse(t,4,4.19,4.62)+.09*pulse(t,8.4,8.55,8.99)
   const tilt=-.22*pulse(t,1.62,1.76,2.04)-.1*pulse(t,2.15,2.27,2.46)
-  const look=.43*pulse(t,2.76,3.04,3.71)-.21*pulse(t,5.14,5.31,6.52)+.29*pulse(t,7.85,8.09,8.55)-.25*pulse(t,10.16,10.35,10.95)
+  const look=(id===2?.62:id===3?.28:.43)*pulse(t,2.76,3.04,3.71)-.21*pulse(t,5.14,5.31,6.52)+.29*pulse(t,7.85,8.09,8.55)-.25*pulse(t,10.16,10.35,10.95)
   const tuck=1-ease((t-.98)/.30)+ease((t-leap)/.22)-.25*pulse(t,1.12,1.23,1.32)
-  const px=x-(x+110*s)*slip**1.78+(innerHeight*.41+100*s)*v**1.47
-  const py=y-(s*197+innerHeight*.061)*Math.sin(slip*1.75)+(-s*48)*pulse(t,.2,.73,1.21)+2*s*flight*Math.sin(beat)- (y+120*s)*(.9*v+.1*v*v)
+  const sign=bird[4], distance=sign===1?x:innerWidth-x
+  const px=x-sign*(distance+110*s)*slip**1.78+sign*(innerHeight*.41+100*s)*v**1.47
+  const py=y-Math.min(y*.8,s*197+innerHeight*.061)*Math.sin(slip*1.75)-s*48*pulse(t,.2,.73,1.21)+2*s*flight*Math.sin(beat)-(y+120*s)*(.9*v+.1*v*v)
   if(t<=1.45||t>=leap||pose.moved)canvas.style.transform='translate3d('+(px-box/2)+'px,'+(py-box/2)+'px,0)'
   pose.moved=false
   draw(t,flight,beat,fold,press,tail,look,tilt,tuck)
-  const moving=t<2.6||t>10.6
-  if(moving)raf=requestAnimationFrame(show)
-  else timer=setTimeout(()=>raf=requestAnimationFrame(show),look||tail!==.16?45:105)
+  const moving=t<2.6||t>leap-.3
+  if(moving)frame=requestAnimationFrame(show)
+  else timer=setTimeout(()=>frame=requestAnimationFrame(show),look||tail!==.16?45:105)
  }
  function place(){
-  cancelAnimationFrame(raf);clearTimeout(timer)
-  if(ended||!ready)return
-  if(document.hidden||motion.matches||!title.offsetWidth){
-   canvas.style.display='none';started=false;waitUntil=0;return
+  if(!started)return
+  if(!enabled(id)||document.hidden){schedule();return}
+  cancelAnimationFrame(frame);clearTimeout(timer)
+  let x,y,s
+  if(id===5){
+   const node=title.querySelector('br').nextSibling,r=document.createRange()
+   const n=node.data.indexOf('n')
+   r.setStart(node,n);r.setEnd(node,n+1)
+   const rect=r.getBoundingClientRect(),em=parseFloat(getComputedStyle(title).fontSize)
+   c.font='700 '+em+'px CornerGeist'
+   x=rect.left+rect.width*.59;y=title.lastElementChild.getBoundingClientRect().top-c.measureText('n').actualBoundingBoxAscent+.4
+   s=em*.0064
+  }else{
+   const m=sky.getScreenCTM()
+   const point=new DOMPoint(bird[1],bird[2]).matrixTransform(m)
+   x=point.x;y=point.y
+   s=Math.max(.263,m.a*.4)*bird[3]
   }
-  if(!waitUntil)waitUntil=performance.now()+(fast?2100:15000+Math.random()*5000)
-  if(!started&&performance.now()<waitUntil){timer=setTimeout(place,waitUntil-performance.now()+1);return}
-  const node=title.querySelector('br').nextSibling,r=document.createRange()
-  const n=node.data.indexOf('n')
-  r.setStart(node,n);r.setEnd(node,n+1)
-  const rect=r.getBoundingClientRect(),em=parseFloat(getComputedStyle(title).fontSize)
-  const s=em*.0064,box=Math.ceil(270*s),dpr=Math.min(3,devicePixelRatio||1)
+  const box=Math.ceil(282*s),dpr=Math.min(3,devicePixelRatio||1)
   canvas.width=canvas.height=Math.ceil(box*dpr)
   canvas.style.width=canvas.style.height=box+'px'
-  c.translate(canvas.width/2,canvas.height/2);c.scale(.7*s*canvas.width/box,.7*s*canvas.width/box)
-  c.lineCap=c.lineJoin='round';c.font='700 '+em+'px CornerGeist'
-  pose={moved:true,x:rect.left+rect.width*.59,y:title.lastElementChild.getBoundingClientRect().top-c.measureText('n').actualBoundingBoxAscent+.4,s,box}
-  if(!started){started=true;epoch=performance.now()}
+  c.translate(canvas.width/2,canvas.height/2)
+  const scale=.7*s*canvas.width/box
+  c.scale(bird[4]*scale,scale)
+  c.lineCap=c.lineJoin='round'
+  pose={x,y,s,box,moved:true}
   if(!canvas.isConnected)document.body.append(canvas)
-  canvas.style.display='block';raf=requestAnimationFrame(show)
+  canvas.style.display='block'
+  if(motion.matches){
+   canvas.style.transform='translate3d('+(x-box/2)+'px,'+(y-box/2)+'px,0)'
+   draw(3,0,0,0,0,.16,0,0,0)
+   if(!caught)target()
+   timer=setTimeout(schedule,Math.max(0,epoch+1000*leap-performance.now()))
+  }else frame=requestAnimationFrame(show)
  }
- window.addEventListener('street-ready',async()=>{
-  if(!motion.matches&&title.offsetWidth)await document.fonts.load("700 80px CornerGeist").catch(()=>{})
-  ready=true;place()
+ window.addEventListener('street-ready',()=>{
+  schedule()
   new ResizeObserver(place).observe(title)
+  new MutationObserver(place).observe($('street'),{attributes:true,attributeFilter:['viewBox']})
   window.addEventListener('resize',place)
-  document.addEventListener('visibilitychange',place)
+  document.addEventListener('visibilitychange',schedule)
   motion.addEventListener('change',place)
+  document.fonts.addEventListener('loadingdone',place)
  },{once:true})
 })()
 

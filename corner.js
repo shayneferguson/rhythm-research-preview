@@ -140,7 +140,10 @@ function connectCorner(){
  if(!musicGain){
   const gain=ctx.createGain()
   gain.connect(ctx.destination)
-  ctx.createMediaElementSource(audio).connect(gain)
+  const trim=ctx.createGain()
+  ctx.createMediaElementSource(audio).connect(trim).connect(gain)
+  window.applyVisitorTrim=()=>{trim.gain.value=trims[current-5]??1}
+  window.applyVisitorTrim()
   musicGain=gain
  }
  wakeMixer()
