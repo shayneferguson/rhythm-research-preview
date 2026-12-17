@@ -255,7 +255,6 @@ ${cut('tag','flyerPaper')}
 </g></g>
 </g>
 
-<path id="curl028" fill="#dfccac" stroke="#544637" stroke-width=".7"/>
 <g fill="none" stroke="#f9e4ad" stroke-width=".7">${[308,329].map((x,i)=>'<g transform="translate('+x+' '+(i?670:673)+') scale(1 .62)"><path id="hub'+i+'" d="M-3 0H3M0 -3V3"/></g>').join('')}</g>
 <rect id="shadow028" width="534" y="633" height="177" fill="url(#sun028)"/>
 </g>
@@ -364,7 +363,6 @@ window.pair028=(t,l,r,a,s)=>{
 }
 window.motion028=(k,v,z)=>{
  if(k==='bill')tr('tag028','translate(423 279) skewX('+(-4*v)+') scale(1 '+(1-.085*v)+') translate(-423 -279)')
- if(k==='page'){el('curl028').setAttribute('d',v<.03?'':'M412 548q-2 '+(13-8*v)+' -15 18L412 565Z')}
  if(k==='wire')el('birdWire').setAttribute('d','M185 130Q350 '+(193+2*v)+' 518 203')
  if(k==='shoe0'){
   const angle=v

@@ -554,10 +554,6 @@ window.addEventListener('keydown',e=>{
   const flutter=lift(t,2.9)*(.74+.26*Math.sin(7*t))
   motion028("bill",flutter)
  }
- function press(t){
-  const page=lift(t,2.8)*(.7+.3*Math.sin(6*t))
-  motion028("page",page)
- }
  function wires(t){
   const sway=lift(t,3.2)*Math.sin(2.8*t)
   motion028("wire",sway)
@@ -779,7 +775,7 @@ window.addEventListener('keydown',e=>{
  reduced.addEventListener('change',resetLamp)
  const cues=[
   [cat,9.45,.85],
-  [wires,3.2,.32],[swing,5.4,.45],[bill,2.9,.52],[press,2.8,.7],
+  [wires,3.2,.32],[swing,5.4,.45],[bill,2.9,4.02],
   [steam,7.4,0]
  ]
  let index=0,t=-1.15,previous=performance.now(),timer,raf
@@ -811,7 +807,7 @@ window.addEventListener('keydown',e=>{
      index++
      if(cues[index]?.[0]===steam&&!winter)index++
      if(index===cues.length){
-      index=0;t=-32-Math.random()*35
+      index=0;t=-(winter?32:35.32)-Math.random()*35
      }else t=-pause
     }
    }
