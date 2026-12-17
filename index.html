@@ -185,7 +185,7 @@ body:is([data-phase=revealing],[data-phase=ready]) .corner-story{opacity:1}
 <h1>The<br>Corner<span aria-hidden="true" style="display:inline-block;width:0;height:0"></span></h1>
 <p>Every neighbourhood has one.</p>
 </header>
-</main><audio preload="none"></audio><div role="status" class="sr"></div><script src="scene.js?v=press78"></script><script src="corner01.js?v=wall64"></script><div id="program-status" class="sr" role="status"></div>
+</main><audio preload="none"></audio><div role="status" class="sr"></div><script src="scene.js?v=studio79"></script><script src="corner01.js?v=wall64"></script><div id="program-status" class="sr" role="status"></div>
 <script src="detail.js?v=turn36"></script><script src="corner.js?v=press78"></script><script>window.finishStreet()</script><script>
 // A single visitor. Only its small transparent drawing surface is repainted.
 ;(()=>{
@@ -399,4 +399,25 @@ body:is([data-phase=revealing],[data-phase=ready]) .corner-story{opacity:1}
  },{once:true})
 })()
 
-</script><script src="wall.js?v=77"></script></body></html>
+</script><script src="wall.js?v=77"></script><style>
+#room028{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#302923;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+#room028::backdrop{background:transparent}
+#studioView{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior:none;scrollbar-width:none;outline:none}
+#studioView::-webkit-scrollbar{display:none}
+#studioPrint{position:relative;top:50%;transform:translateY(-50%);height:100%;width:max-content;min-width:100%}
+#studioPrint img{display:block;height:100%;width:auto;max-width:none;pointer-events:none}
+#studioPrint button{position:absolute;left:67.6%;top:39.3%;width:25.4%;height:24.4%;appearance:none;background:transparent;border:0;padding:0;cursor:pointer;touch-action:pan-x;-webkit-tap-highlight-color:transparent;outline:none}
+#studioPrint button:focus-visible{outline:2px dashed #ebc27b;outline-offset:-4px}
+@media(min-aspect-ratio:3/2){
+ #studioPrint{width:100%;height:auto;aspect-ratio:3/2}
+ #studioPrint img{width:100%;height:auto}
+}
+</style>
+<dialog id="room028" aria-label="The Other Side — Rhythm Research studio">
+ <div id="studioView" tabindex="-1" autofocus>
+  <div id="studioPrint"><img width="1536" height="1024" alt="Two turntables, a mixer and samplers beside an iMac showing The Corner." draggable="false" decoding="async" fetchpriority="low">
+   <button type="button" aria-label="Return to The Corner through the iMac"></button>
+  </div>
+ </div>
+</dialog>
+<script src="studio.js?v=79"></script></body></html>
