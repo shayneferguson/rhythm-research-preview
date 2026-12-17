@@ -467,7 +467,13 @@ mailbox.id='mailbox-art'
 mailbox.setAttribute('d','M115 497Q118 446 172 462L202 467Q220 477 214 508L213 600H202V641H192V600H128V639H115Z')
 mailbox.setAttribute('fill','transparent')
 mailbox.setAttribute('aria-hidden','true')
-target.append(mailbox)
+const mailLink=document.createElementNS(ns,'a')
+mailLink.id='mail028'
+mailLink.setAttribute('href','mailto:rhythmresearch028@gmail.com')
+mailLink.setAttribute('aria-label','Email Rhythm Research')
+mailLink.setAttribute('class','aim')
+mailLink.append(mailbox)
+target.append(mailLink)
 const newsbox=mailbox.cloneNode(false)
 newsbox.id='newsbox-art'
 newsbox.setAttribute('d','M319 403H505V671H325L319 640Z')

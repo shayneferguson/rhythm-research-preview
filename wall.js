@@ -331,14 +331,14 @@ function shade(i){
 }
 function frameEdge(){
  const rect=stage.getBoundingClientRect()
- return Math.max(W, W*(innerWidth-rect.left)/rect.width)+205
+ return Math.max(W, W*(frameWidth-rect.left)/rect.width)+205
 }
 let fromBox,boxScale,boxAspect=1
 function boxCoords(){
  boxAspect=1
  const rect=stage.getBoundingClientRect()
- boxScale=innerHeight/800*W/rect.width
- fromBox=(innerWidth*.5-rect.left)*W/rect.width
+ boxScale=frameHeight/800*W/rect.width
+ fromBox=(frameWidth*.5-rect.left)*W/rect.width
 }
 function build(){
  boxCoords()
@@ -967,11 +967,25 @@ function run(now){
  advance(reduce.matches?end+1:elapsed)
  if(!done&&idx<jobs.length)handle=requestAnimationFrame(run)
 }
+const streetFrame=document.getElementById('street')
+let frameWidth=0,frameHeight=0,settleTimer=0
+function syncFrame(){
+ if(!epoch||document.hidden)return
+ const rect=streetFrame.getBoundingClientRect()
+ if(rect.width!==frameWidth||rect.height!==frameHeight)place()
+}
+function turn(){
+ syncFrame()
+ clearTimeout(settleTimer)
+ settleTimer=setTimeout(syncFrame,450)
+}
 function place(){
  if(!epoch)return
  cancelAnimationFrame(handle);last=handle=0
  if(document.hidden)return
- const w=innerWidth,h=innerHeight,room=w*.5-.32*h
+ const {width:w,height:h}=streetFrame.getBoundingClientRect()
+ frameWidth=w;frameHeight=h
+ const room=w*.5-.32*h
  visible=room>=Math.max(180,h*.245)
  elapsed=timeNow()
  const dusk=document.body.classList.contains('dark')
@@ -1004,7 +1018,12 @@ function place(){
  run(performance.now())
 }
 new MutationObserver(place).observe(document.body,{attributes:true,attributeFilter:['class']})
-window.addEventListener('resize',place)
+// The street can settle after the window resize, especially with mobile toolbars.
+new ResizeObserver(syncFrame).observe(streetFrame)
+window.addEventListener('resize',syncFrame)
+window.visualViewport?.addEventListener('resize',syncFrame)
+matchMedia('(orientation: landscape)').addEventListener('change',turn)
+window.addEventListener('orientationchange',turn)
 document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume())
 window.addEventListener('pagehide',()=>{leaving=true;suspend(false)})
 window.addEventListener('pageshow',()=>{leaving=false;resume()})

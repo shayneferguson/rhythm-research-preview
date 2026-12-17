@@ -424,7 +424,7 @@ const soundscape=(()=>{
 
  function interact(e){
   const target=e.target.closest('#street')
-  if(!target||e.target.id==='pet028'||e.target.closest('#mast028')||e.target.id==='mailbox-art'||e.target.id==='newsbox-art')return
+  if(!target||e.target.id==='pet028'||e.target.closest('#mast028,#mail028')||e.target.id==='newsbox-art')return
   const hot=e.target.closest('.hit,.box')
   if(!hot){
    const sky=e.target.closest('#sky028')
