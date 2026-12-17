@@ -2,10 +2,6 @@
 // The data used in this project was obtained from mocap.cs.cmu.edu.
 // The database was created with funding from NSF EIA-0196217.
 ;(function mountWall(){
- if(innerWidth*.5-.32*innerHeight<Math.max(180,innerHeight*.245)){
-  window.addEventListener('resize',mountWall,{once:true})
-  return
- }
 const W=2172,H=724,ground=699
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const stage=document.createElement('div'),btn=document.createElement('button')
@@ -18,14 +14,19 @@ function sheet(show=true,x=0,y=0,w=W,h=H){
  if(show)stage.append(c)
  const g=c.getContext('2d');g.setTransform(.5,0,0,.5,-x/2,-y/2);g.lineJoin=g.lineCap='round';return g
 }
-const plaster=sheet(true,0,496,W,228),supplies=sheet(true,96,544,400,176),ink=sheet(),actor=sheet(true,0,0,1024,824)
-const paint=sheet(false),base=sheet(false),dark=sheet(false)
-const mask=sheet(false,0,0,256,256)
+let actor,plaster,supplies,ink,paint,base,dark,mask,cover
+function prepareWall(){
+ plaster=sheet(true,0,496,W,228)
+ supplies=sheet(true,96,544,400,176)
+ ink=sheet();ink.canvas.style.opacity=guideOpacity
+ if(!actor)actor=sheet(true,0,0,1024,824)
+ stage.append(actor.canvas)
+ cover=sheet(false,108,556,384,156)
+}
 const pigments={guide:'#b8845e',tag:'#31291f',shine:'#ffffee'}
 function release(g){g.canvas.width=g.canvas.height=0}
 const guideOpacity=.19,paintOpacity=.45
 let guideFixed=false
-ink.canvas.style.opacity=guideOpacity
 btn.style.cssText='position:absolute;inset:13% 1% 10%;min-height:44px;pointer-events:auto;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;outline-color:#815b41'
 btn.hidden=true;btn.ariaLabel='Play the finished RESEARCH028 piece'
 btn.onclick=()=>{if(current===11)tap('toggle');else catchTrack(11)}
@@ -332,16 +333,21 @@ function frameEdge(){
  const rect=stage.getBoundingClientRect()
  return Math.max(W, W*(innerWidth-rect.left)/rect.width)+205
 }
-let fromBox,boxScale
+let fromBox,boxScale,boxAspect=1
 function boxCoords(){
+ boxAspect=1
  const rect=stage.getBoundingClientRect()
  boxScale=innerHeight/800*W/rect.width
  fromBox=(innerWidth*.5-rect.left)*W/rect.width
 }
 function build(){
  boxCoords()
- pos=fromBox+184*boxScale;hand=[pos+58,399]
- walk(171);unpack()
+ // Reuse the portrait footsteps, including their exact timing and swing.
+ if(!jobs.length){
+  pos=fromBox+184*boxScale;hand=[pos+58,399]
+  walk(171)
+ }
+ unpack()
  phase='sketch'
  routes.forEach((parts,i)=>{parts.forEach(p=>stroke(p,'guide',5,400,i));if(i===3||i===7)wait(1.6)})
  wait(2);phase='fill';walk(1100);inspect(5.4,-1);change(1)
@@ -378,6 +384,16 @@ function texture(){
   const x=rand()*W,y=ground-16*rand()
   path(plaster,'M'+x+' '+y+'l43 -2 1 -17 28 1 0 16 39 1','rgba(129,90,65,.15)',2)
  }
+ supplies.canvas.style.zIndex='1'
+}
+let painted=false,paintIndex=0
+async function loadPigment(){
+ if(painted||loading)return
+ loading=true
+ img.src='silver.png'
+ try{await img.decode()}catch{loading=false;return}
+ paint=sheet(false);base=sheet(false);dark=sheet(false)
+ mask=sheet(false,0,0,256,256)
  // Use the approved raster as the pigment surface, untransformed under the stroke masks.
  paint.save()
  paint.beginPath()
@@ -408,7 +424,8 @@ function texture(){
  base.putImageData(coat,0,0)
  dark.putImageData(pix,0,0)
  img.removeAttribute('src')
- supplies.canvas.style.zIndex='1'
+ painted=true;loading=false
+ if(visible&&!document.hidden)place()
 }
 function duffel(g,x,y,angle,open,c,solid=false){
  g.save();g.translate(x,y);g.rotate(angle)
@@ -430,15 +447,12 @@ function duffel(g,x,y,angle,open,c,solid=false){
 function spray(g,c,k){
  g.fillStyle=c;g.fillRect(-11,9,22,50);g.fillRect(-5,1,10,8)
  path(g,'M-11 10 Q-9 5 0 5 Q10 5 11 10Z',c)
+ if(g===actor)return
  g.save();g.globalAlpha=.48;g.fillStyle=['#ad704a','#e6dbbd','#48423d','#ffeac5','#7a6656'][k]
  g.fillRect(-10,14,20,8);g.restore()
 }
 // The washes are translucent, but the foreground props must occlude
 // the writer. Cache just the solid footprints, excluding ground shadows.
-const cover=sheet(false)
-cover.canvas.width=192;cover.canvas.height=78
-cover.setTransform(.5,0,0,.5,-54,-278)
-cover.lineJoin=cover.lineCap='round'
 let cachedKit=-1
 function drawKit(j,seconds){
  const opening=ease((seconds-openAt)/.74)
@@ -624,7 +638,7 @@ function stepPhase(j,t){
 let offset=0
 function figure(j,t,seconds){
  const g=actor
- drawKit(j,seconds)
+ if(visible)drawKit(j,seconds)
  g.clearRect(offset,0,W,H+100)
  const [look,torso,nod]=j.inspect?response(j,seconds):[0,0,0]
  const N=j.steps||0,dir=j.inspect||j.x<j.pos?-1:1,travel=Math.abs(j.x-j.pos)
@@ -633,7 +647,7 @@ function figure(j,t,seconds){
  const f=stepPhase(j,t)
  const breath=Math.sin(seconds*1.85+.27*Math.sin(seconds*1.12))
  const turn=N&&!local?ease(f/.83)*ease((N-f)/.87):0
- const kneel=ease((seconds-downAt)/1.33)-ease((seconds-riseAt)/1.02)
+ const kneel=!visible?0:ease((seconds-downAt)/1.33)-ease((seconds-riseAt)/1.02)
  const glance=N&&!local?ease(f/.61)*ease((N-f)/1.04):look+.87*kneel
  // Fixed contact locations, with easing limited to departure and arrival.
  function progress(v){
@@ -701,12 +715,17 @@ function figure(j,t,seconds){
  if(nextOffset!==offset){
   offset=nextOffset
   g.setTransform(.5,0,0,.5,-offset*.5,0)
-  g.canvas.style.left=(offset/W*100)+'%'
+
  }
+ // Reproject the same stride from the edge of the box to the bag position.
+ const arriving=j.phase==='arrive'
+ const correction=arriving&&visible?(fromBox+184*boxScale-jobs[0].pos)*(1-ease(j.steps?t:0)):0
+ const left=(offset+correction)/W*100+'%'
+ if(g.canvas.style.left!==left)g.canvas.style.left=left
  g.save()
- if(j.phase==='arrive'){
+ if(arriving){
   // Right edge of the illustrated news box, in the 800-unit street view.
-  const edge=(dx,dy)=>[fromBox+dx*boxScale,ground+(dy-628.8)*boxScale]
+  const edge=(dx,dy)=>[fromBox-correction+dx*boxScale,ground+(dy-628.8)*boxScale*boxAspect]
   g.beginPath()
   for(const pt of [[224,460],[225,485],[226,506],[227,523],[229,566],[233,636],[235,663],[800,663],[800,260],[222,260]])g.lineTo(...edge(...pt))
   g.closePath();g.clip()
@@ -792,10 +811,6 @@ function figure(j,t,seconds){
  L61 126 57 115
  C${54+lumbar} 92 ${64-round} ${66+5*backR} ${57-round} ${32+21*backR}
  C${55-9*backR} ${-5-slope+20*backR} ${29-16*backR} ${-12-slope+4*backR} ${nape+14} ${-18-7*backR}Z`,charcoal)
- // A little light caught along the denim waistband and its split seam.
- g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=.27
- path(g,'M-59 165 Q-12 170 22 166 L48 166 M-44 159 L-42 166',charcoal,3.4)
- g.restore()
  g.restore()
  // Let the neck angle change slightly later than the rib cage.
  const neckX=sx+dir*(glance*26+slump*5)+scan*9-look*4-nod*5+relaxed*8*Math.tanh(future/65)
@@ -822,7 +837,7 @@ function figure(j,t,seconds){
  L12 40Z`,charcoal)
  if(v>.01){
   g.save();g.translate(29,-5);g.scale(v,1)
-  path(g,'M0 -2 L12 -2 12 1 11 2 Q11 9 7 9 L3 8',charcoal,3)
+  path(g,'M0 -2 L12 -2 12 1 11 2 Q11 9 7 9 L-2 8Z',charcoal)
   g.restore()
  }
  // Soft crown with a double fold at the back and a turned-up knit band.
@@ -831,11 +846,6 @@ function figure(j,t,seconds){
  Q-15 -60 -5 -60 L1 -59 Q18 -58 29 -41
  Q35 -31 35 -24 L37 -21 Q40 -14 37 -10
  Q10 -12 -12 -8Z`,charcoal)
- // A narrow break under the rolled brim, fading out before the temple.
- g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=.32
- path(g,'M-34 -19 Q-10 -23 28 -23',charcoal,3.5)
- if(v>0){g.globalAlpha=.54*v;path(g,'M9 -4 L32 -6',charcoal,3)}
- g.restore()
  g.restore()
  const arm=[sx+40*(1-turn)-10*torso-swing*4+dir*turn*4,sy+17+4*turn-reach*5-balance*.11-slope*.54],wrist=[hx-5,hy+30]
  const ex=wrist[0]-arm[0],ey=wrist[1]-arm[1]
@@ -860,15 +870,10 @@ function figure(j,t,seconds){
   const a=point(j,clamp(t-.07)),b=point(j,clamp(t+.07))
   tilt=Math.sin(Math.PI*t)*(.21*Math.tanh((b[0]-a[0])/20)-.1*Math.tanh((b[1]-a[1])/25))
  }
- if(j.carrying)duffel(g,hx,hy+32,turn*(.11*Math.sin(rhythm-.74)+.04),0,charcoal)
+ if(j.carrying)duffel(g,hx,hy+32,turn*(.11*Math.sin(rhythm-.74)+.04),0,charcoal,true)
  g.save();g.translate(hx,hy);g.rotate(j.shake?Math.sin(t*pi*j.shake*2)*.32*Math.sin(pi*t):j.carrying?0:(.08+swing*.28+tilt)*clamp((630-hy)/95))
  if(j.held>=0)spray(g,charcoal,j.can)
  dot(g,-6,32,15,14,charcoal)
- g.restore()
- // Keep the dropped hood shallow, with its bottom seam following the shoulders.
- g.save();g.translate(sx,sy);g.scale(dir,1)
- g.globalCompositeOperation='destination-out';g.globalAlpha=.28
- path(g,`M${-31+hood*13} -8 Q${-44+hood*16} 13 ${-8-hood*18} 25 Q${10-hood*16} 23 ${30-hood*18} 2`,charcoal,3.6)
  g.restore()
  if(!j.carrying&&x<820){
   g.globalCompositeOperation='destination-out'
@@ -877,26 +882,50 @@ function figure(j,t,seconds){
  g.restore()
 }
 let visible=false,ready=false,elapsed=0,idx=0,previous=0,last=0,handle=0,done=false
-// The clock keeps running while the browser suspends rendering. A single
-// tab-local timestamp also survives a phone discarding the background page.
-const awayKey='rr.wall.away.71'
-let awaySince=0,lastDraw=0
+// One clock across portrait, landscape and app switches. No offscreen painting.
+const awayKey='rr.wall.away.72'
+let leaving=false,epoch=0,loading=false,portraitEnd=0
 function suspend(save=true){
- if(handle)cancelAnimationFrame(handle)
- handle=last=lastDraw=0
- if(!ready||awaySince)return
- awaySince=Date.now()
- if(!save)return
- try{sessionStorage.setItem(awayKey,String(awaySince-1000*(done?end:elapsed)))}catch{}
+ cancelAnimationFrame(handle);handle=last=0
+ if(save&&epoch&&!leaving)try{sessionStorage.setItem(awayKey,String(epoch))}catch{}
 }
 function resume(){
- if(document.hidden||!ready)return
- if(awaySince){
-  elapsed=Math.min(end,elapsed+Math.max(0,Date.now()-awaySince)/1000)
-  awaySince=0
- }
+ if(document.hidden||!epoch)return
  try{sessionStorage.removeItem(awayKey)}catch{}
  place()
+}
+function timeNow(){return Math.max(elapsed,(Date.now()-epoch)/1000)}
+function portrait(){
+ if(!jobs.length||done||reduce.matches||elapsed>=portraitEnd){
+  stage.style.display='none'
+  if(!ready&&actor){release(actor);actor.canvas.remove();actor=null;offset=0}
+  return
+ }
+ const j=jobs[elapsed<jobs[0].dt?0:1]
+ const t=clamp((elapsed-j.start)/j.dt)
+ figure(j,t,elapsed)
+ handle=requestAnimationFrame(run)
+}
+function fitPortrait(){
+ // Register the clipped edge to the actual painted box, including the
+ // taller phone crop and Safari's changing toolbar height.
+ const m=document.getElementById('art028').getScreenCTM()
+ if(!m)return
+ if(!ready&&!jobs.length){
+  pos=-900;hand=[pos+58,399];walk(171)
+ }
+ if(!jobs.length)return
+ const start=jobs[0].pos,walkIn=jobs[1]
+ portraitEnd=walkIn.start+walkIn.dt
+ if(elapsed>=portraitEnd||reduce.matches)return
+ if(!actor)actor=sheet(true,0,0,1024,824)
+ const unit=m.a*.178
+ boxScale=m.a/unit;boxAspect=m.d/m.a
+ fromBox=start-184*boxScale
+ const left=m.e+266.6665*m.a-fromBox*unit
+ stage.style.width=W*unit+'px';stage.style.height=H*unit+'px'
+ stage.style.left=left+'px'
+ stage.style.top=m.f+634*m.d-ground*unit+'px'
 }
 function discard(phase){
  if(phase==='fill')release(base)
@@ -904,72 +933,90 @@ function discard(phase){
  if(phase==='outline'){release(paint);release(mask)}
 }
 function advance(time){
+ // The sketch uses ink alone. Wait for the texture only at the first
+ // coloured stroke, without blocking the figure or rewinding the clock.
+ while(paintIndex<jobs.length){
+  const j=jobs[paintIndex],t=clamp((time-j.start)/j.dt)
+  if(!painted&&j.type&&j.type!=='guide')break
+  deposit(j,previous,t)
+  if(t<1){previous=t;break}
+  if(jobs[paintIndex+1]?.phase!==j.phase)discard(j.phase)
+  previous=0;paintIndex++
+ }
  while(idx<jobs.length){
   const j=jobs[idx],t=clamp((time-j.start)/j.dt)
-  deposit(j,previous,t)
   if(t<1){
-   previous=t;figure(j,t,time);if(stage.dataset.phase!==j.phase)stage.dataset.phase=j.phase
-   if(j.phase==='admire'||j.phase==='leave')btn.hidden=false
+   figure(j,t,time);if(stage.dataset.phase!==j.phase)stage.dataset.phase=j.phase
+   if(painted&&(j.phase==='admire'||j.phase==='leave'))btn.hidden=false
    return
   }
-  if(jobs[idx+1]?.phase!==j.phase)discard(j.phase)
-  previous=0;idx++
+  idx++
  }
- drawKit(jobs.at(-1),end);release(actor);release(cover);jobs.length=0;stage.dataset.phase='done';btn.hidden=false;done=true
+ drawKit(jobs.at(-1),end)
+ if(!painted){actor.clearRect(offset,0,W,H+100);return}
+ release(actor);release(cover);jobs.length=0;stage.dataset.phase='done';btn.hidden=false;done=true
 }
 function run(now){
  handle=0
- if(!ready||!visible||document.hidden||done)return
+ if(document.hidden||done||!epoch)return
  if(last&&now-last<15){handle=requestAnimationFrame(run);return}
- const clock=Date.now()
- // Some WebViews freeze without a visibility event.
- if(last)elapsed+=lastDraw&&clock-lastDraw>500?(clock-lastDraw)/1000:Math.max(0,(now-last)/1000)
- last=now;lastDraw=clock
- advance(elapsed)
- if(!done)handle=requestAnimationFrame(run)
+ last=now
+ elapsed=timeNow()
+ if(!visible){portrait();return}
+ if(!ready)return
+ advance(reduce.matches?end+1:elapsed)
+ if(!done&&idx<jobs.length)handle=requestAnimationFrame(run)
 }
 function place(){
+ if(!epoch)return
+ cancelAnimationFrame(handle);last=handle=0
+ if(document.hidden)return
  const w=innerWidth,h=innerHeight,room=w*.5-.32*h
  visible=room>=Math.max(180,h*.245)
+ elapsed=timeNow()
  const dusk=document.body.classList.contains('dark')
- supplies.canvas.style.opacity=dusk?'.21':'.25'
- charcoal=dusk?'#c5ae98':'#e6e5e3'
- stage.style.mixBlendMode=document.body.classList.contains('dark')?'normal':'multiply'
- stage.style.display=visible?'block':'none'
+ charcoal=visible?(dusk?'#c5ae98':'#e6e5e3'):(dusk?'#62656a':'#adaba5')
+ // Fade the complete silhouette together so overlapping limbs stay solid.
+ stage.style.opacity=visible?'1':'.56'
+ stage.style.mixBlendMode=dusk?'normal':'multiply'
+ stage.style.display='block'
+ if(!visible){
+  stage.style.visibility=''
+  if(done){stage.style.display='none';return}
+  if(ready)for(const g of [ink,plaster,supplies])g.canvas.style.display='none'
+  fitPortrait()
+  run(performance.now());return
+ }
  const width=Math.min(.58*h,room*.91)
  stage.style.width=width+'px';stage.style.height=width/3+'px'
  stage.style.left=(w/2+h*.32+(room-width)*.44)+'px'
  stage.style.top=(h*.786-width*ground/W)+'px'
- if(visible)boxCoords()
- if(handle)cancelAnimationFrame(handle)
- last=0;handle=0
- if(visible&&!ready&&document.body.dataset.phase==='ready')start()
- if(!visible||document.hidden||awaySince||!ready||done)return
- if(reduce.matches)elapsed=end+1
+ boxCoords()
+ if(!ready){
+  prepareWall();texture();build()
+  stage.dataset.duration=end.toFixed(2)
+  ready=true
+ }
+ if(!painted)loadPigment()
+ stage.style.visibility=''
+ for(const g of [ink,plaster,supplies])g.canvas.style.display=''
+ supplies.canvas.style.opacity=dusk?'.21':'.25'
  run(performance.now())
-}
-async function start(){
- if(ready||img.src||!visible)return
- img.src='silver.png'
- await img.decode()
- if(!visible){img.removeAttribute('src');return}
- texture();build()
- stage.dataset.duration=end.toFixed(2)
- ready=true
- try{
-  const anchor=Number(sessionStorage.getItem(awayKey))
-  if(anchor>0)elapsed=Math.min(end,Math.max(0,Date.now()-anchor)/1000)
- }catch{}
- if(document.hidden)suspend()
- else resume()
 }
 new MutationObserver(place).observe(document.body,{attributes:true,attributeFilter:['class']})
 window.addEventListener('resize',place)
 document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume())
-window.addEventListener('pagehide',()=>suspend(false))
-window.addEventListener('pageshow',()=>{if(awaySince)resume()})
+window.addEventListener('pagehide',()=>{leaving=true;suspend(false)})
+window.addEventListener('pageshow',()=>{leaving=false;resume()})
 reduce.addEventListener('change',place)
-function begin(){place();start()}
+function begin(){
+ epoch=Date.now()+(innerHeight>innerWidth?1600:0)
+ try{
+  const anchor=Number(sessionStorage.getItem(awayKey))
+  if(anchor>0&&anchor<=Date.now()+1600)epoch=anchor
+ }catch{}
+ resume()
+}
 if(document.body.dataset.phase==='ready')begin()
 else window.addEventListener('street-ready',begin,{once:true})
 })()
