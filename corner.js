@@ -594,6 +594,26 @@ window.addEventListener('keydown',e=>{
  $('shoes').addEventListener('keydown',e=>{if(!e.repeat&&(e.key==='Enter'||e.key===' '))nudge()})
  reduced.addEventListener('change',restShoes)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)restShoes()})
+ // Same 7.6 second, two-breath cycle and CSS ease-in-out curve.
+ const ribs=$('catBreath')
+ let chestFrame=0,origin=0
+ function breathe(){
+  streetClock.cancel(chestFrame)
+  if(reduced.matches){ribs.removeAttribute('transform');return}
+  const pct=((performance.now()-origin)%7600)/76
+  const [a,b,start,end]=pct<18?[0,18,0,.069]:pct<46?[18,46,.069,0]:pct<65?[46,65,0,.059]:[65,94,.059,0]
+  const x=clamp((pct-a)/(b-a))
+  let u=x
+  for(let i=0;i<4;i++)u-=(u*(1.26+u*(-.78+.52*u))-x)/(1.26+u*(-1.56+1.56*u))
+  const y=start+(end-start)*u*u*(3-2*u)
+  tr(ribs,'scale(1 '+(1+y).toFixed(4)+')')
+  chestFrame=streetClock.next(breathe,100)
+ }
+ window.addEventListener('street-ready',()=>{
+  origin=performance.now()+720
+  setTimeout(breathe,720)
+  reduced.addEventListener('change',breathe)
+ },{once:true})
  function water(t){
   const fall=clamp((t-1.5)/.33),size=ease(t/1.5)
   tr(drip,`translate(137 ${125+82*fall*fall}) scale(${size} ${size*(1+.3*fall)})`)
@@ -778,11 +798,11 @@ window.addEventListener('keydown',e=>{
   [wires,3.2,.32],[swing,5.4,.45],[bill,2.9,4.02],
   [steam,7.4,0]
  ]
- let index=0,t=-1.15,previous=performance.now(),timer,raf
+ let fastCue=0,index=0,t=-1.15,previous=performance.now(),timer,raf
  let rotation=0,turning=false,breath=0
  const pairMoving=()=>$('street').hasAttribute('data-pair-moving')
  function tick(){
-  clearTimeout(timer);cancelAnimationFrame(raf)
+  clearTimeout(timer);streetClock.cancel(raf);cancelAnimationFrame(fastCue)
   const now=performance.now(),dt=Math.max(0,(now-previous)/1000);previous=now
   if(document.hidden||reduced.matches)return
   const running=code==='033'&&!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=3
@@ -799,7 +819,7 @@ window.addEventListener('keydown',e=>{
   }else{
    const [fn,length,pause]=cues[index]
    if(fn===swing&&t<0&&t+dt>=0)soundscape.wind()
-   t+=fn===cat&&t>=0?Math.min(dt,.05):dt
+   t+=fn===cat&&t>=0?Math.min(dt,.085):dt
    if(t<0)wait=-t
    else{
     fn(Math.min(length,t))
@@ -812,7 +832,8 @@ window.addEventListener('keydown',e=>{
     }
    }
   }
-  if(running||wait<.03)raf=requestAnimationFrame(tick)
+  if(!wait&&index===0&&t>5.3&&t<6.05)fastCue=requestAnimationFrame(tick)
+  else if(running||wait<.03)raf=streetClock.next(tick)
   else if(Number.isFinite(wait))timer=setTimeout(tick,wait*1000)
  }
  function resume(){
@@ -837,8 +858,9 @@ window.addEventListener('keydown',e=>{
  wet028(drip,ripple,vapor);water(2.5);steam(7.4);window.addEventListener('street-ready',reset,{once:true})
  // Keep the fall and ripple unchanged. Only shorten the rest between drops.
  let liquidFrame,liquidTimer,cycleStart=performance.now(),period=3850
+ let fastDrop=0
  function liquid(){
-  cancelAnimationFrame(liquidFrame);clearTimeout(liquidTimer)
+  streetClock.cancel(liquidFrame);cancelAnimationFrame(fastDrop);clearTimeout(liquidTimer)
   if(document.hidden)return
   if(reduced.matches){water(1.3);return}
   const active=current===4&&!audio.paused&&!audio.ended&&!audio.error&&!audio.seeking&&audio.readyState>=3
@@ -849,7 +871,8 @@ window.addEventListener('keydown',e=>{
   cycleStart=now-elapsed
   water(elapsed/1000)
   if(elapsed>=rest)liquidTimer=setTimeout(liquid,period-elapsed+1)
-  else liquidFrame=requestAnimationFrame(liquid)
+  else if(elapsed>=1470&&elapsed<1830)fastDrop=requestAnimationFrame(liquid)
+  else liquidFrame=streetClock.next(liquid,elapsed<1380?100:50)
  }
  for(const ev of ['playing','canplay','pause','ended','error','seeking','seeked','waiting','emptied','loadstart'])audio.addEventListener(ev,liquid)
  document.addEventListener('visibilitychange',liquid)

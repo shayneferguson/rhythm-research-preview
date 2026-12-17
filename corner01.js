@@ -1,3 +1,35 @@
+// Coalesce ambient changes into one paint. Sample the original curves by
+// elapsed time. Pointer feedback and fast drops still run at display speed.
+const streetClock=(()=>{
+ const tasks=new Map()
+ let timer=0,frame=0,due=Infinity,serial=0
+ function arm(){
+  if(frame||document.hidden)return
+  let next=Infinity
+  for(const job of tasks.values())next=Math.min(next,job.at)
+  if(next===due)return
+  clearTimeout(timer);due=next
+  if(isFinite(next))timer=setTimeout(()=>{frame=requestAnimationFrame(flush)},Math.max(0,next-performance.now()-9))
+ }
+ function flush(){
+  due=Infinity
+  const now=performance.now()
+  for(const [id,job] of Array.from(tasks)){
+   if(job.at<=now+10&&tasks.delete(id))job.fn(now)
+  }
+  frame=0;arm()
+ }
+ document.addEventListener('visibilitychange',()=>{
+  clearTimeout(timer);cancelAnimationFrame(frame);frame=0;due=Infinity;arm()
+ })
+ return {
+  next(fn,ms=50){
+   const at=(Math.floor((performance.now()+12)/ms)+1)*ms
+   tasks.set(++serial,{fn,at});arm();return serial
+  },
+  cancel(id){if(tasks.delete(id))arm()}
+ }
+})()
 const $=id=>document.getElementById(id),audio=document.querySelector('audio')
 const beats=[["After Dark", "", "", 0, 1034, "#cb705b", [[0.0, "Kiln Smoke", 82], [93.6585260770975, "Rotten Apples in the Choir", 82.0], [187.317052154195, "Bergen Street Blackout", 83.0], [279.84716553287984, "Fine China for a Dirty Business", 81.0], [350.9582766439909, "Under the Overpass", 89], [437.2504081632653, "No Witnesses", 90], [522.5837414965987, "Cold Church Steps", 80], [618.5837414965987, "Rain on the Payphone", 78.0], [717.045283446712, "Let Go of the Witness", 75.0], [819.445283446712, "Rosary in the Drain", 76.0], [920.4979138321995, "Last Light in Queens", 76.0]]], ["Golden Hour", "", "", 0, 1122, "#d7b362", [[0.0, "Sunday Coat", 77.0], [99.74024943310657, "The Room Still Glows", 78], [198.20179138321996, "Amber Crumble", 80.0], [294.2017913832199, "The Last Bus Home", 80], [390.2017913832199, "Cloudy with a Soul Break", 81.0], [485.01659863945576, "Sunday Letter", 82.0], [578.6751247165533, "Slow Ride Home", 82], [672.3336507936508, "Sunlight on the Keys", 86], [761.6359863945578, "Barbour in the Rain", 86], [850.9383219954649, "Uptown Window", 88.0], [938.2110430839002, "Sunday Market Swing", 89.0], [1024.5031746031746, "Beautiful Ordinary", 89]]], ["Open Frequency", "", "", 0, 996, "#7bb39b", [[0.0, "Brass on the Dial", 92], [83.47825396825397, "Worn Corners", 92], [166.95650793650793, "The Monarch Rides the Bus", 94.0], [248.65863945578232, "Sneakers under the Chandelier", 95.0], [329.50074829931975, "Strut Circuit", 96.0], [409.50074829931975, "Driftwood on the Stoop", 100.0], [486.3007482993197, "Save Me the Last Crate", 100.0], [563.1007482993198, "Rust on the Church Steps", 110.0], [632.9189342403628, "Badabadaba at the Bus Stop", 83.0], [725.4490476190476, "Detuned Cadillac", 86.0], [814.7513832199546, "Coffee Ring Circles", 90], [900.084716553288, "Paradise Costs Extra", 90.0]]]]
 beats.push(["Lovebirds", "", "", 0, 2319, "#a0c9af", [[0.0, "Harp at the Window", 70], [205.71427083333333, "Dust in the Sunbeam", 70], [397.71427083333333, "Paper Lantern Morning", 71], [590.1971666666667, "Rain Between Stations", 72], [780.0563333333333, "Wood and Warmth", 72], [966.723, "Small Hours Sanctuary", 68], [1165.154375, "Yesterday Moves Slowly", 74], [1345.6313125, "Blue Room Breathing", 73], [1533.2062916666666, "Above the Rooftops", 72], [1723.3432916666666, "Petals on the Turntable", 74], [1904.6045416666666, "A Place to Sit", 68], [2106.9256875, "After the Last Thought", 69]]])
@@ -157,7 +189,7 @@ select(0)
  document.addEventListener('visibilitychange',wakePair)
  reduce.addEventListener('change',wakePair)
  function stop(){
-  cancelAnimationFrame(frame)
+  streetClock.cancel(frame)
   led.removeAttribute('d')
   walk.style.display=''
   last=-1
@@ -173,10 +205,10 @@ select(0)
     const h=k%2?byte&15:byte>>4
     d+=bars[i][h]||''
    }
-   led.setAttribute('d',d)
+   if(led.getAttribute('d')!==d)led.setAttribute('d',d)
    walk.style.display='none'
   }
-  frame=requestAnimationFrame(draw)
+  frame=streetClock.next(draw)
  }
  function sync(){stop();if(audio.readyState>=2)draw()}
  for(const event of ['playing','seeked'])audio.addEventListener(event,sync)
