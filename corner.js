@@ -867,30 +867,107 @@ window.addEventListener('keydown',e=>{
   for(const [k,v] of Object.entries(attr))n.setAttribute(k,v)
   return n
  }
- const rows=[
- '.........###....',
- '........#####...',
- '........#####...',
- '.........###....',
- '.......####.....',
- '.....######.....',
- '...#########....',
- '..###.###.###...',
- '..##..###..####.',
- '..##.####....##.',
- '.....####.......',
- '....######......',
- '....##..###.....',
- '...###...###....',
- '..###.....##....',
- '..##......###...',
- '.###.......###..',
- '####.......####.'
+ // Side-on walk. The near hand carries the radio by its handle.
+ const cap=['..####','.######','.##########','.######','..######','..#####','..####']
+ const jacket=['...####','..######','.#######','.#######','#######','#######','######','######','#####','#####','####']
+ const radio=[
+  '.....#####.....',
+  '.....#...#.....',
+  '###############',
+  '##...#####...##',
+  '#.....#.#.....#',
+  '#..#..###..#..#',
+  '#.....#.#.....#',
+  '##...#####...##',
+  '###############'
  ]
- let dots=''
- rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(c==='#')dots+='M'+(232+3*x)+' '+(416+3*y)+'h2.45v2.45h-2.45Z'}))
- const walk=make('path',{id:'crosswalk-walk',d:dots,fill:'#fff9dc','pointer-events':'none'})
+ function pose(rise,k1,a1,heel1,k2,a2,heel2){
+  const cells=new Set()
+  function row(bits,x,y){
+   for(let i=0;i<bits.length;i++)if(bits[i]==='#')cells.add(y*32+x+i)
+  }
+  function limb(x,y,u,v){
+   const n=Math.max(1,Math.abs(x-u),Math.abs(y-v))
+   for(let j=0;j<=n;j++){
+    const a=Math.round(x+(u-x)*j/n),b=Math.round(y+(v-y)*j/n)
+    row('###',a-1,b);row('###',a-1,b+1)
+   }
+  }
+  function leg(x,[k,y],[a,b],heel){
+   limb(x,17-rise,k,y);limb(k,y,a,b)
+   if(heel==='toe'){
+    row('###',a-1,b);row('####',a,b+1);row('###',a+2,b+2)
+   }else{
+    row('#####',a-1,b+1);row('######',a-1,b+2)
+   }
+  }
+  leg(11,k1,a1,heel1);leg(13,k2,a2,heel2)
+  cap.forEach((r,y)=>row(r,13,y+1-rise))
+  jacket.forEach((r,y)=>row(r,9,y+7-rise))
+  limb(14,9-rise,16,12-rise)
+  row('####',16,12-rise)
+
+  return cells
+ }
+ function frame(cells,arm,up){
+  cells=new Set(cells)
+  for(const [x,y] of arm)for(let dx=-1;dx<=1;dx++)cells.add(y*32+x+dx)
+  // The cabinet is in front of the swinging arm and leading thigh.
+  radio.forEach((r,j)=>{
+   const y=j+12-up
+   if(j<2)return
+   for(let x=0;x<r.length;x++){
+    const k=y*32+11+x
+    if(r[x]==='#')cells.add(k)
+    else cells.delete(k)
+   }
+  })
+  for(const x of [16,20])cells.add((13-up)*32+x)
+  let d=''
+  for(const p of cells)d+='M'+(227+(p%32)*2)+' '+(415+(p>>5)*2)+'h1.75v1.75h-1.75Z'
+  return d
+ }
+ const gait=[
+  pose(0,[7,22],[2,24],'toe',[18,21],[22,25]),
+  pose(0,[9,22],[4,24],'toe',[17,21],[20,25]),
+  pose(0,[10,22],[6,23],'toe',[16,22],[18,25]),
+  pose(1,[13,21],[9,23],'toe',[15,22],[16,25]),
+  pose(1,[12,21],[14,25],null,[16,21],[12,23],'toe'),
+  pose(1,[11,21],[11,25],null,[18,20],[15,23],'toe'),
+  pose(1,[10,21],[8,25],null,[18,20],[18,24]),
+  pose(0,[9,22],[5,25],'toe',[18,21],[20,25])
+ ]
+ const steps=Array.from({length:16},(_,i)=>{
+  const swing=Math.cos(i*Math.PI/8)
+  const up=i%8>=3&&i%8<=6?1:0
+  const arm=[]
+  for(let j=0;j<=9;j++){
+   const x=j<5?12-(1+4*swing)*j/5:11-4*swing+(.42-1.08*swing)*(j-5)
+   arm.push([Math.round(x),8+j-up])
+  }
+  return frame(gait[i%8],arm,up)
+ })
+ const idle=steps[0]
+ const walk=make('path',{id:'crosswalk-walk',d:idle,fill:'#64e5ae','pointer-events':'none','aria-hidden':'true'})
  hand.after(walk)
+ let previousPose=idle,grooveFrame=0
+ function groove(){
+  grooveFrame=0
+  const moving=!reduce.matches&&!document.hidden&&!audio.paused&&!audio.ended&&!audio.seeking&&audio.readyState>=2&&street.dataset.crossing==='walk'
+  let path=idle
+  if(moving){
+   const [offset,,bpm]=beats[current][6][chapter()]
+   const beat=Math.max(0,audio.currentTime-offset)*(bpm||80)/60
+   path=steps[Math.floor((beat%2)*8)]
+   grooveFrame=requestAnimationFrame(groove)
+  }
+  if(previousPose!==path){walk.setAttribute('d',path);previousPose=path}
+ }
+ function refreshPose(){
+  cancelAnimationFrame(grooveFrame)
+  groove()
+ }
+ for(const event of ['playing','pause','seeking','seeked','ended','emptied'])audio.addEventListener(event,refreshPose)
  const phases=[
   [5000,2,0,'walk'],[9000,2,0,'clear'],[12000,1,0,'stop'],[13250,0,0,'stop'],
   [22250,0,2,'stop'],[25250,0,1,'stop'],[26500,0,0,'stop']
@@ -899,12 +976,14 @@ window.addEventListener('keydown',e=>{
  let timer
  function sync(){
   clearTimeout(timer)
-  if(!epoch||document.hidden)return
+  if(!epoch||document.hidden){cancelAnimationFrame(grooveFrame);return}
   const t=reduce.matches?15000:(performance.now()-epoch)%26500
   const [end,a,b,ped]=phases.find(row=>t<row[0])
   signal028(a,b);soundscape.relay(a,b)
-  const display=levels.hasAttribute('d')?'levels':ped
+  const display=ped!=='walk'&&levels.hasAttribute('d')?'levels':ped
+  levels.style.display=display==='levels'?'':'none'
   street.dataset.crossing=display
+  refreshPose()
   const vis=display==='stop'||(display==='clear'&&t%1000<550)?'visible':'hidden'
   hand.setAttribute('visibility',vis);walk.style.display=display==='walk'?'':'none'
   const next=ped==='clear'?Math.min(end-t,(t%1000<550?550:1000)-t%1000):end-t
