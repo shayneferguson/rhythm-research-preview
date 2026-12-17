@@ -427,7 +427,7 @@ async function loadPigment(){
  painted=true;loading=false
  if(visible&&!document.hidden)place()
 }
-function duffel(g,x,y,angle,open,c,solid=false){
+function duffel(g,x,y,angle,open,c){
  g.save();g.translate(x,y);g.rotate(angle)
  // Origin at the grip. The handles fold against the soft sides after release.
  const y0=51*open
@@ -435,12 +435,6 @@ function duffel(g,x,y,angle,open,c,solid=false){
  path(g,`M-77 123 Q-88 116 -81 92 L-75 67 Q-72 49 -52 49
  Q-26 ${43+open*9} 3 ${46+open*13} Q49 44 65 54 Q79 66 78 90
  L83 118 Q78 136 56 134 Q23 136 -7 133 Q-65 141 -77 123Z`,c)
- if(!solid){
- g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=.42
- path(g,'M-61 59 Q-67 103 -57 128 M-45 65 L-40 128 M40 63 L45 127 M-52 71 Q2 66 65 70',c,4)
- if(open)path(g,`M-56 54 Q0 ${51+open*20} 59 54`,c,open*11)
- g.restore()
- }
  path(g,`M-42 68 Q-20 ${y0-4} 0 ${y0} Q27 ${y0} 40 69`,c,7)
  g.restore()
 }
@@ -463,7 +457,7 @@ function drawKit(j,seconds){
  cover.clearRect(108,556,384,156)
  if(j.carrying)return
  dot(supplies,bagX,ground,98,8,'#71553829')
- duffel(cover,bagX,ground-136,0,opening,'#000',true)
+ duffel(cover,bagX,ground-136,0,opening,'#000')
  duffel(supplies,bagX,ground-136,0,opening,'#796d5e')
  for(let i=0;i<slots.length;i++)if(key&(1<<i)){
   const x=slots[i]
@@ -870,7 +864,7 @@ function figure(j,t,seconds){
   const a=point(j,clamp(t-.07)),b=point(j,clamp(t+.07))
   tilt=Math.sin(Math.PI*t)*(.21*Math.tanh((b[0]-a[0])/20)-.1*Math.tanh((b[1]-a[1])/25))
  }
- if(j.carrying)duffel(g,hx,hy+32,turn*(.11*Math.sin(rhythm-.74)+.04),0,charcoal,true)
+ if(j.carrying)duffel(g,hx,hy+32,turn*(.11*Math.sin(rhythm-.74)+.04),0,charcoal)
  g.save();g.translate(hx,hy);g.rotate(j.shake?Math.sin(t*pi*j.shake*2)*.32*Math.sin(pi*t):j.carrying?0:(.08+swing*.28+tilt)*clamp((630-hy)/95))
  if(j.held>=0)spray(g,charcoal,j.can)
  dot(g,-6,32,15,14,charcoal)
