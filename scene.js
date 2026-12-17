@@ -373,7 +373,7 @@ window.motion028=(k,v,z)=>{
  if(k==='reels')for(let i of [0,1])tr('hub'+i,'rotate('+v+')')
  if(k==='sun')el('shadow028').setAttribute('opacity',Math.min(1,Math.abs(v-12)/6))
 }
-function lamps(n){for(let i=0;i<3;i++)el('lens'+i).style.opacity=n===i?1:0}
+function lamps(n){for(let i=0;i<3;i++)el('lens'+i).style.opacity=n===i?['var(--red-light)','var(--amber-light)','var(--green-light)'][i]:0}
 const amber=['#f65729','#ffbe44','#5be2ad']
 // The side-facing signal is foreshortened behind the left edge of the metal housing.
 for(let i=0;i<3;i++){
@@ -393,7 +393,7 @@ for(let i=0;i<3;i++){
  <path d="M-7 -12l4 -.8 -1.5 1.5M-3 13l3 -1 -1 2M2 -5l1 -3 .5 1" fill="#f2b367" opacity=".68"/><path d="M-11 -7L-6 -9M-4 10L-3 12M2 -10L2 -7" stroke="#af946d" stroke-width=".55"/>
  </g>`)
 }
-window.signal028=(a,b)=>{for(let i=0;i<3;i++)el('edge028'+i).style.opacity=i===b?1:0;lamps(a)}
+window.signal028=(a,b)=>{for(let i=0;i<3;i++)el('edge028'+i).style.opacity=i===b?'var(--side-light)':0;lamps(a)}
 // Use the same decoded resource in each painted layer. WebKit can leave SVG
 // use instances empty when a source image's href is populated after cloning.
 window.imageReady=(async()=>{
