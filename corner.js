@@ -984,9 +984,12 @@ window.addEventListener('keydown',e=>{
   levels.style.display=display==='levels'?'':'none'
   street.dataset.crossing=display
   refreshPose()
-  const vis=display==='stop'||(display==='clear'&&t%1000<550)?'visible':'hidden'
-  hand.setAttribute('visibility',vis);walk.style.display=display==='walk'?'':'none'
-  const next=ped==='clear'?Math.min(end-t,(t%1000<550?550:1000)-t%1000):end-t
+  // Both crossing figures use the same clock. The stride continues through each dark interval.
+  const phase=t%1000,lit=phase<550
+  hand.setAttribute('visibility',display==='stop'||(display==='clear'&&lit)?'visible':'hidden')
+  walk.style.display=display==='walk'&&lit?'':'none'
+  const flashing=display==='walk'||display==='clear'
+  const next=flashing?Math.min(end-t,(lit?550:1000)-phase):end-t
   if(!reduce.matches)timer=setTimeout(sync,Math.ceil(next)+1)
  }
  // Rendering the meter already toggles the original hand when audio starts or stops.
