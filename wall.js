@@ -877,6 +877,27 @@ function figure(j,t,seconds){
  g.restore()
 }
 let visible=false,ready=false,elapsed=0,idx=0,previous=0,last=0,handle=0,done=false
+// The clock keeps running while the browser suspends rendering. A single
+// tab-local timestamp also survives a phone discarding the background page.
+const awayKey='rr.wall.away.71'
+let awaySince=0,lastDraw=0
+function suspend(save=true){
+ if(handle)cancelAnimationFrame(handle)
+ handle=last=lastDraw=0
+ if(!ready||awaySince)return
+ awaySince=Date.now()
+ if(!save)return
+ try{sessionStorage.setItem(awayKey,String(awaySince-1000*(done?end:elapsed)))}catch{}
+}
+function resume(){
+ if(document.hidden||!ready)return
+ if(awaySince){
+  elapsed=Math.min(end,elapsed+Math.max(0,Date.now()-awaySince)/1000)
+  awaySince=0
+ }
+ try{sessionStorage.removeItem(awayKey)}catch{}
+ place()
+}
 function discard(phase){
  if(phase==='fill')release(base)
  if(phase==='shadows')release(dark)
@@ -900,8 +921,10 @@ function run(now){
  handle=0
  if(!ready||!visible||document.hidden||done)return
  if(last&&now-last<15){handle=requestAnimationFrame(run);return}
- if(last)elapsed+=Math.min(.085,(now-last)/1000)
- last=now
+ const clock=Date.now()
+ // Some WebViews freeze without a visibility event.
+ if(last)elapsed+=lastDraw&&clock-lastDraw>500?(clock-lastDraw)/1000:Math.max(0,(now-last)/1000)
+ last=now;lastDraw=clock
  advance(elapsed)
  if(!done)handle=requestAnimationFrame(run)
 }
@@ -921,7 +944,7 @@ function place(){
  if(handle)cancelAnimationFrame(handle)
  last=0;handle=0
  if(visible&&!ready&&document.body.dataset.phase==='ready')start()
- if(!visible||document.hidden||!ready||done)return
+ if(!visible||document.hidden||awaySince||!ready||done)return
  if(reduce.matches)elapsed=end+1
  run(performance.now())
 }
@@ -933,11 +956,18 @@ async function start(){
  texture();build()
  stage.dataset.duration=end.toFixed(2)
  ready=true
- place()
+ try{
+  const anchor=Number(sessionStorage.getItem(awayKey))
+  if(anchor>0)elapsed=Math.min(end,Math.max(0,Date.now()-anchor)/1000)
+ }catch{}
+ if(document.hidden)suspend()
+ else resume()
 }
 new MutationObserver(place).observe(document.body,{attributes:true,attributeFilter:['class']})
 window.addEventListener('resize',place)
-document.addEventListener('visibilitychange',place)
+document.addEventListener('visibilitychange',()=>document.hidden?suspend():resume())
+window.addEventListener('pagehide',()=>suspend(false))
+window.addEventListener('pageshow',()=>{if(awaySince)resume()})
 reduce.addEventListener('change',place)
 function begin(){place();start()}
 if(document.body.dataset.phase==='ready')begin()
