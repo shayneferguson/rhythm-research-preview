@@ -42,7 +42,7 @@ sky+=ink('M245 -427L233 -42L240 0M276 5L431 -202M327 2L430 -60M375 1L394 -35M405
 sky+='<rect y="-420" width="534" height="421" opacity=".18" fill="url(#papergrit)"/></g>'
 $('top028').outerHTML=sky.replace('id="poles028"','id="top028"')
 $('bottom028').setAttribute('y','730')
-$('pigment').insertAdjacentHTML('beforeend','<g id="portraitRoad" '+($('wideFinish').getAttribute('display')==='none'?'':'display="none"')+'><rect y="730" width="534" height="600" fill="url(#papergrit)"/></g>')
+$('pigment').insertAdjacentHTML('beforeend','<g id="portraitRoad"><rect y="730" width="534" height="600" fill="url(#papergrit)"/></g>')
  // Keep the ink specks at the illustration's scale as the viewport widens.
  const flecks=[[],[],[],[]]
  let grainSeed=2028

@@ -62,7 +62,7 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
  </mask>
  <linearGradient id="horizonBlend" x2="0" y2="1"><stop stop-color="#fbeedb"/><stop offset=".85" stop-color="#fbeedb"/><stop offset="1" stop-color="#fbeedb" stop-opacity="0"/></linearGradient>
 </defs>
-<g id="panorama028" display="none">
+<g id="panorama028">
  <image id="spread028" x="-1533.333" y="500" width="3600" height="300" preserveAspectRatio="none"/>
  <rect x="-2500" width="5500" height="625" fill="url(#horizonBlend)"/>
  <rect x="-2500" width="5500" height="600" fill="url(#papergrit)" opacity=".57"/>
@@ -94,7 +94,7 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
  <use href="#skyGaps" fill="#fbeedb"/>
  <use href="#skyGaps" fill="url(#papergrit)" opacity=".56"/>
 </g>
-<g id="wideFinish" display="none" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
+<g id="wideFinish" fill="none" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
  <defs>
   <linearGradient id="westLead" gradientUnits="userSpaceOnUse" x1="-610" x2="222" y1="0" y2="0">
    <stop stop-color="#474337" stop-opacity=".39"/><stop offset=".46" stop-color="#403d34" stop-opacity=".56"/><stop offset=".74" stop-color="#393833" stop-opacity=".72"/><stop offset=".92" stop-color="#252927" stop-opacity=".85"/><stop offset="1" stop-color="#292b28" stop-opacity=".56"/>
@@ -325,27 +325,11 @@ ${cut('tag','flyerPaper')}
 <g id="signal028">${lamp}</g>
 </g><g id="targets028"></g>`)
 const tr=(id,s)=>el(id).setAttribute('transform',s)
-let sides,streetReady=false
-function wings(){
- if(!sides){
-  const n=el('spread028')
-  sides=new Promise(resolve=>{
-   n.onload=()=>{streetReady=true;fit028();resolve()}
-   n.onerror=()=>{console.warn('Street backdrop unavailable');resolve()}
-   n.setAttribute('href','street-floor.webp')
-  })
- }
- return sides
-}
 window.fit028=()=>{
  const {width:w,height:h}=street.getBoundingClientRect()
  if(!w||!h)return
- const span=(800*w/h-533.333)/2,wide=span>0&&streetReady
- if(span>0)wings()
- for(const id of ['panorama028','wideFinish'])el(id).setAttribute('display',wide?'inline':'none')
- for(const id of ['bottom028','top028','portraitRoad'])el(id)?.setAttribute('display',wide?'none':'inline')
- for(const [id,mask] of [['centerFade','bleedX'],['centerInk','bleedY']])
-  el(id).setAttribute('mask',wide?'url(#'+mask+')':'none')
+ const span=(800*w/h-533.333)/2
+ street.classList.toggle('wide028',span>0)
  const reach=Math.max(667,span+2)
  el('evening').setAttribute('x',-reach)
  el('evening').setAttribute('width',reach*2+535)
@@ -399,19 +383,21 @@ window.signal028=(a,b)=>{for(let i=0;i<3;i++)el('edge028'+i).style.opacity=i===b
 window.imageReady=(async()=>{
  const layers=[...street.querySelectorAll('image[data-paint]')]
  if(!layers.length)throw Error('No street layers')
- const mount=async url=>{
+ const mount=async (url,images=layers)=>{
   const decoded=new Image()
   decoded.src=url
   await decoded.decode()
   if(!decoded.naturalWidth)throw Error('Blank artwork')
-  await Promise.all(layers.map(layer=>new Promise((resolve,reject)=>{
+  await Promise.all(images.map(layer=>new Promise((resolve,reject)=>{
    layer.onload=resolve
    layer.onerror=()=>reject(Error('Failed to draw street'))
    layer.setAttribute('href',url)
   })))
  }
- try{await mount('corner.webp')}catch{await mount('wash.png')}
- if(sides)await sides
+ await Promise.all([
+  mount('corner.webp').catch(()=>mount('wash.png')),
+  mount('street-floor.webp',[el('spread028')])
+ ])
 })()
 window.imageReady.catch(()=>{})
 // Single stroke signwriter alphabet, in units of cap height 16.
