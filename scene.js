@@ -289,6 +289,15 @@ ${cut('tag','flyerPaper')}
  <stop offset="1" stop-color="#a5bcb7" stop-opacity=".56"/>
 </linearGradient>
 </defs>
+<!-- Printed on the sloping LP label, beneath the evening wash. -->
+<g id="press028" transform="matrix(1 -.13 -.24 1.05 384.08 542.7)" aria-hidden="true" pointer-events="none">
+ <circle r="8.05" fill="#e0c096" opacity=".74"/>
+ <g opacity=".76" stroke="#302b24" stroke-width="1.32" fill="none">
+  <rect x="-5.4" y="-5.4" width="10.8" height="10.8" rx="3.1"/>
+  <circle r="2.55"/>
+  <circle cx="3.02" cy="-3.02" r=".81" fill="#302b24" stroke="none"/>
+ </g>
+</g>
 <rect id="evening" x="-300" y="-500" width="1200" height="2000" fill="url(#blueHour)" opacity="0" pointer-events="none"/>
 <g id="boothLight" transform="translate(0 239.58333) scale(.260416667)" pointer-events="none" aria-hidden="true">
  <defs>
@@ -476,8 +485,12 @@ mailLink.append(mailbox)
 target.append(mailLink)
 const newsbox=mailbox.cloneNode(false)
 newsbox.id='newsbox-art'
-newsbox.setAttribute('d','M319 403H505V671H325L319 640Z')
-target.append(newsbox)
+newsbox.setAttribute('d','M320 455L420 426L491 459L498 634L432 657L322 643Z')
+const pressLink=profile.cloneNode(false)
+pressLink.id='news028'
+pressLink.setAttribute('aria-label','Rhythm Research Times — visit Instagram (opens in a new tab)')
+pressLink.append(newsbox)
+target.append(pressLink)
 const catTarget=document.createElementNS(ns,'path')
 for(const [key,value] of Object.entries({id:'pet028',class:'aim',tabindex:0,role:'button','aria-label':'Pet the cat and hear it purr',d:'M333 451Q331 433 354 428L354 405L390 401L418 408Q453 409 466 429Q481 438 469 472L459 475L451 468L449 451L420 444L369 454Z'}))catTarget.setAttribute(key,value)
 target.append(catTarget)
