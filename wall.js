@@ -1,24 +1,31 @@
+// The wall is a local stage. All coordinates are in the original burner proof.
 // The data used in this project was obtained from mocap.cs.cmu.edu.
 // The database was created with funding from NSF EIA-0196217.
-// The wall is a local stage. All coordinates are in the original burner proof.
-;(()=>{
+;(function mountWall(){
+ if(innerWidth*.5-.32*innerHeight<Math.max(180,innerHeight*.245)){
+  window.addEventListener('resize',mountWall,{once:true})
+  return
+ }
 const W=2172,H=724,ground=699
 const reduce=matchMedia('(prefers-reduced-motion: reduce)')
 const stage=document.createElement('div'),btn=document.createElement('button')
 stage.style.cssText='position:fixed;z-index:1;pointer-events:none;display:none;mix-blend-mode:multiply'
 document.body.append(stage)
-function sheet(show=true){
+function sheet(show=true,x=0,y=0,w=W,h=H){
  const c=document.createElement('canvas')
- c.width=1086;c.height=362
- c.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none'
+ c.width=w/2;c.height=h/2
+ c.style.cssText='position:absolute;pointer-events:none;left:'+x/W*100+'%;top:'+y/H*100+'%;width:'+w/W*100+'%;height:'+h/H*100+'%'
  if(show)stage.append(c)
- const g=c.getContext('2d');g.scale(.5,.5);g.lineJoin=g.lineCap='round';return g
+ const g=c.getContext('2d');g.setTransform(.5,0,0,.5,-x/2,-y/2);g.lineJoin=g.lineCap='round';return g
 }
-const plaster=sheet(),supplies=sheet(),ink=sheet(),actor=sheet(),mask=sheet(false),paint=sheet(false),base=sheet(false),dark=sheet(false)
-ink.canvas.style.opacity='.45';actor.canvas.height=412
-actor.canvas.style.height=(824/H*100)+'%'
-actor.scale(.5,.5);actor.lineCap=actor.lineJoin='round'
-
+const plaster=sheet(true,0,496,W,228),supplies=sheet(true,96,544,400,176),ink=sheet(),actor=sheet(true,0,0,1024,824)
+const paint=sheet(false),base=sheet(false),dark=sheet(false)
+const mask=sheet(false,0,0,256,256)
+const pigments={guide:'#b8845e',tag:'#31291f',shine:'#ffffee'}
+function release(g){g.canvas.width=g.canvas.height=0}
+const guideOpacity=.19,paintOpacity=.45
+let guideFixed=false
+ink.canvas.style.opacity=guideOpacity
 btn.style.cssText='position:absolute;inset:13% 1% 10%;min-height:44px;pointer-events:auto;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;outline-color:#815b41'
 btn.hidden=true;btn.ariaLabel='Play the finished RESEARCH028 piece'
 btn.onclick=()=>{if(current===11)tap('toggle');else catchTrack(11)}
@@ -67,9 +74,12 @@ function sample(d){
 }
 const routes=letters.map(d=>d.split(/ (?=M)/).map(sample))
 const jobs=[]
-let end=0,pos=2380,hand=[2410,420],can=0,phase='arrive'
+let end=0,pos=0,hand=[0,420],can=0,phase='arrive'
+// Each cue owns a snapshot of the kit so a skipped frame cannot duplicate a can.
+const slots=[306,337,369,399,432,463],colors=[0,1,1,4,2,3],bagX=205
+let floorSet=0,held=-1,carrying=true,downAt=0,riseAt=0,openAt=0
 function cue(dt,x,h,opts={}){
- jobs.push({start:end,dt,pos,x,hand,h,can,phase,...opts})
+ jobs.push({start:end,dt,pos,x,hand,h,can,phase,floorSet,held,carrying,...opts})
  end+=dt;pos=x;hand=h
 }
 function walk(x,next){
@@ -87,9 +97,15 @@ function walk(x,next){
    cue(Math.max(.60+dist/count*.0013+.075*Math.sin(end*2),span/510),target,at,{steps:2,local,arc:Math.min(32,span*.16)})
   }
  }else{
-  const steps=Math.max(2,2*Math.round(dist/362))
+  const steps=Math.max(2,2*Math.round((dist/172+.46)/2))
   cue(.49,pos,[pos+58,399])
-  cue(steps*(.535+.026*Math.sin(end)),x,[x+58,399],{steps,local})
+  // Give each footfall its own interval, with a soft gather at the wall.
+  const beats=[0],pace=.656+.016*Math.sin(end)
+  for(let k=0;k<steps;k++){
+   const gather=(k===0?.053:0)+(k===steps-1?.095:k===steps-2?.035:0)
+   beats.push(beats[k]+pace+gather+.022*Math.sin(end*.73+k*1.29)+.012*(k%2?1:-1))
+  }
+  cue(beats[steps],x,[x+58,399],{steps,local,beats})
  }
 }
 function inspect(duration,bias){
@@ -98,17 +114,48 @@ function inspect(duration,bias){
  cue(.44,pos,[pos+68,363])
 }
 function wait(t){cue(t,pos,[pos+68,363])}
-const bags=[272,1090,1882]
-function change(x,color,empty=false){
+function pick(i){held=i;can=colors[i];floorSet&=~(1<<i)}
+function put(){floorSet|=1<<held;held=-1}
+function unpack(){
+ phase='unpack'
+ cue(.36,pos,[pos+61,409])
+ downAt=end
+ cue(1.06,pos,[bagX,531],{swap:true})
+ carrying=false;openAt=end
+ cue(.52,pos,[bagX-41,573],{arc:12})
+ cue(.63,pos,[bagX+51,579],{arc:9})
+ // Work from the far end back to the sketch can, keeping the hand above the lip.
+ for(const i of [5,4,3,2,1,0]){
+  const a=bagX+18+14*Math.sin(i*2),b=slots[i]
+  cue(.38+.032*i,pos,[a,585],{arc:67})
+  cue(.24+(i===2?.25:0),pos,[a-6,616])
+  pick(i)
+  cue(.35,pos,[a+19,512+i*3],{arc:10})
+  cue(.40+.033*i,pos,[b-25,557],{arc:38})
+  cue(.34,pos,[b,ground-59])
+  put()
+  cue(.13+(i%2)*.08,pos,[b,ground-59])
+ }
+ cue(.47,pos,[pos+79,563],{arc:17})
+ cue(.42,pos,[slots[0],ground-59])
+ pick(0);riseAt=end
+ cue(1.12,pos,[pos+73,299],{swap:true})
+ cue(1.35,pos,[pos+73,299],{shake:5})
+}
+function change(slot,empty=false){
  if(empty){
   cue(.41,pos,[pos+100,292])
   cue(1.18,pos,[pos+87,291],{shake:4,empty})
   cue(.52,pos,[pos+135,243])
   cue(.57,pos,[pos+121,264])
  }
- walk(x-100);cue(.82,pos,[x,654],{swap:true})
- cue(.48,pos,[x+29,657],{swap:true,drop:true})
- can=color
+ const x=slots[held],to=slots[slot]
+ walk((x+to)/2-112)
+ cue(.92,pos,[x,ground-59],{swap:true})
+ put()
+ cue(.21,pos,[x,ground-59])
+ cue(.43+Math.abs(to-x)/320,pos,[to,ground-59],{arc:88})
+ pick(slot)
  cue(.86,pos,[pos+72,294],{swap:true})
  cue(1.35,pos,[pos+88,281],{shake:5})
  wait(.36)
@@ -281,34 +328,46 @@ function shade(i){
   cue(.15+rand()*.23,pos,[hand[0]-3,hand[1]+4])
  }
 }
+function frameEdge(){
+ const rect=stage.getBoundingClientRect()
+ return Math.max(W, W*(innerWidth-rect.left)/rect.width)+205
+}
+let fromBox,boxScale
+function boxCoords(){
+ const rect=stage.getBoundingClientRect()
+ boxScale=innerHeight/800*W/rect.width
+ fromBox=(innerWidth*.5-rect.left)*W/rect.width
+}
 function build(){
- walk(1900);wait(1.7);walk(140);cue(1.35,pos,[pos+73,299],{shake:5})
+ boxCoords()
+ pos=fromBox+184*boxScale;hand=[pos+58,399]
+ walk(171);unpack()
  phase='sketch'
  routes.forEach((parts,i)=>{parts.forEach(p=>stroke(p,'guide',5,400,i));if(i===3||i===7)wait(1.6)})
- wait(2);phase='fill';walk(1100);inspect(5.4,-1);change(272,1)
+ wait(2);phase='fill';walk(1100);inspect(5.4,-1);change(1)
  // Local groups let him finish nearby bars without a whole-wall zigzag.
  for(const i of [0,1,2,4,3,5,6,7,10,9,8]){
-  if(i===5)change(1090,1,true)
+  if(i===5)change(2,true)
   fillLetter(i)
   if(i===7)inspect(5.8,1)
   if(i===2||i===10)checkLine(1.14)
  }
- phase='shadows';change(1882,4)
+ phase='shadows';change(3)
  for(const i of [10,9,8,7,6,5,4,3,2,1,0]){
   shade(i)
   if(i===6)inspect(4.8,-1)
  }
- phase='outline';change(272,2)
+ phase='outline';change(4)
  for(const i of [0,2,1,3,4,5,7,6,8,9,10]){
   outline(i)
   if(i===5)inspect(4.95,-1)
  }
- phase='cuts';change(272,3)
+ phase='cuts';change(5)
  for(let i=0;i<=10;i++)stroke(sample(hi[i]),'shine',18,235,i)
- phase='signature';change(1882,2);walk(1750)
+ phase='signature';change(4);walk(1750)
  marks.forEach(d=>d.split('M').filter(Boolean).forEach(p=>stroke(sample('M'+p),'tag',9,205,10)))
  phase='admire';wait(1.1);walk(1465);inspect(6.6,-1)
- phase='leave';walk(2390)
+ phase='leave';walk(frameEdge())
 }
 function texture(){
  for(let i=0;i<1900;i++){
@@ -348,17 +407,57 @@ function texture(){
  }
  base.putImageData(coat,0,0)
  dark.putImageData(pix,0,0)
- for(const x of bags){
-  dot(supplies,x,ground,87,8,'#71553829')
-  for(let i=0;i<(x===1090?2:x===272?3:1);i++){
-   let a=x+i*(x===1090?29:24)-12+(i===2?14:0)
-   supplies.fillStyle=['#7765508c','#64584987','#ac76477a'][i]
-   supplies.fillRect(a,ground-48,18,48);supplies.fillRect(a+5,ground-54,8,6)
-   supplies.fillStyle='#fff9e477';supplies.fillRect(a,ground-37,17,12)
-  }
+ img.removeAttribute('src')
+ supplies.canvas.style.zIndex='1'
+}
+function duffel(g,x,y,angle,open,c,solid=false){
+ g.save();g.translate(x,y);g.rotate(angle)
+ // Origin at the grip. The handles fold against the soft sides after release.
+ const y0=51*open
+ path(g,`M-49 69 Q-34 ${y0-1} -7 ${y0} Q22 ${y0-6} 46 65`,c,8)
+ path(g,`M-77 123 Q-88 116 -81 92 L-75 67 Q-72 49 -52 49
+ Q-26 ${43+open*9} 3 ${46+open*13} Q49 44 65 54 Q79 66 78 90
+ L83 118 Q78 136 56 134 Q23 136 -7 133 Q-65 141 -77 123Z`,c)
+ if(!solid){
+ g.save();g.globalCompositeOperation='destination-out';g.globalAlpha=.42
+ path(g,'M-61 59 Q-67 103 -57 128 M-45 65 L-40 128 M40 63 L45 127 M-52 71 Q2 66 65 70',c,4)
+ if(open)path(g,`M-56 54 Q0 ${51+open*20} 59 54`,c,open*11)
+ g.restore()
  }
- supplies.save();supplies.translate(71,0);path(supplies,'M1927 696L1933 649Q1972 633 2029 652L2043 696Z','#6752427b')
- path(supplies,'M1950 659Q1978 589 2009 666M1936 661L2024 669L2026 693L1950 688Z' ,'#6152478a',6);supplies.restore()
+ path(g,`M-42 68 Q-20 ${y0-4} 0 ${y0} Q27 ${y0} 40 69`,c,7)
+ g.restore()
+}
+function spray(g,c,k){
+ g.fillStyle=c;g.fillRect(-11,9,22,50);g.fillRect(-5,1,10,8)
+ path(g,'M-11 10 Q-9 5 0 5 Q10 5 11 10Z',c)
+ g.save();g.globalAlpha=.48;g.fillStyle=['#ad704a','#e6dbbd','#48423d','#ffeac5','#7a6656'][k]
+ g.fillRect(-10,14,20,8);g.restore()
+}
+// The washes are translucent, but the foreground props must occlude
+// the writer. Cache just the solid footprints, excluding ground shadows.
+const cover=sheet(false)
+cover.canvas.width=192;cover.canvas.height=78
+cover.setTransform(.5,0,0,.5,-54,-278)
+cover.lineJoin=cover.lineCap='round'
+let cachedKit=-1
+function drawKit(j,seconds){
+ const opening=ease((seconds-openAt)/.74)
+ const key=j.carrying?-2:j.floorSet
+ if(key===cachedKit&&(opening===1||j.carrying))return
+ cachedKit=opening===1||j.carrying?key:-1
+ supplies.clearRect(0,0,W,H)
+ cover.clearRect(108,556,384,156)
+ if(j.carrying)return
+ dot(supplies,bagX,ground,98,8,'#71553829')
+ duffel(cover,bagX,ground-136,0,opening,'#000',true)
+ duffel(supplies,bagX,ground-136,0,opening,'#796d5e')
+ for(let i=0;i<slots.length;i++)if(key&(1<<i)){
+  const x=slots[i]
+  dot(supplies,x,ground,19,4,'#71553840')
+  cover.save();cover.translate(x,ground-59);spray(cover,"#000",colors[i]);cover.restore()
+  supplies.save();supplies.translate(x,ground-59)
+  spray(supplies,'#716455',colors[i]);supplies.restore()
+ }
 }
 function point(j,t){
  if(!j.pts){
@@ -377,12 +476,34 @@ function point(j,t){
 }
 function deposit(j,a,b){
  if(!j.pts||b<=a)return
- const g=j.type==='guide'||j.type==='tag'||j.type==='shine'?ink:mask
+ // Fade the draft as a single layer, so overlaps and slow strokes stay faint.
+ // At the first fill, preserve that opacity in the pixels under the new paint.
+ if(!guideFixed&&j.type!=='guide'){
+  ink.save()
+  ink.globalCompositeOperation='destination-in'
+  ink.globalAlpha=guideOpacity/paintOpacity
+  ink.fillRect(0,0,W,H)
+  ink.restore()
+  ink.canvas.style.opacity=paintOpacity
+  guideFixed=true
+ }
+ const g=pigments[j.type]?ink:mask
+ let l,r,size
+ if(g===mask){
+  const span=(b-a)*j.length
+  // Split long catch-up strokes rather than allocate a mural-sized mask.
+  if(span>30){const mid=(a+b)*.5;deposit(j,a,mid);deposit(j,mid,b);return}
+  const [x,y]=point(j,a),pad=j.width*.5+span+4
+  l=Math.floor((x-pad)/2)*2;r=Math.floor((y-pad)/2)*2
+  size=2*Math.ceil(pad+1)
+  g.setTransform(.5,0,0,.5,-l/2,-r/2)
+  g.clearRect(l,r,256,256)
+ }
  const silver=j.type==='silver'
  g.save()
  if(silver)g.clip(shapes[j.index],'evenodd')
  g.lineWidth=j.width
- g.strokeStyle=({guide:'#b8845e',tag:'#31291f',shine:'#ffffee',silver:'#aaa',shade:'#444',edge:'#111'})[j.type]
+ g.strokeStyle=pigments[j.type]||"#111"
  g.beginPath()
  const count=Math.ceil((b-a)*j.length/6)
  for(let n=0;n<=count;n++){
@@ -391,16 +512,10 @@ function deposit(j,a,b){
  }
  g.stroke();g.restore()
  if(g===mask){
-  const [x,y]=point(j,b),[x0,y0]=point(j,a)
-  const margin=j.width*.6+(b-a)*j.length
-  const l=Math.floor((Math.min(x,x0)-margin)/2)*2,r=Math.floor((Math.min(y,y0)-margin)/2)*2
-  const size=Math.ceil(margin*3/2)*2
-  // Only copy fresh pigment within the active brush footprint.
   g.save();g.globalCompositeOperation='source-in'
   g.drawImage((silver?base:j.type==='shade'?dark:paint).canvas,l/2,r/2,size/2,size/2,l,r,size,size)
   g.restore()
-  ink.drawImage(g.canvas,l/2,r/2,size/2,size/2,l,r,size,size)
-  g.clearRect(0,0,W,H)
+  ink.drawImage(g.canvas,0,0,size/2,size/2,l,r,size,size)
  }
 }
 // Two-bone solution in the plane of the wall. Shortening models depth.
@@ -458,16 +573,17 @@ function response(j,seconds){
  return [look,torso,(q.dip||0)*look]
 }
 // Seams sit in the limb's frame. The cuff stays at the wrist as the elbow bends.
-function garment(a,b,kind,side){
- const g=actor,L=Math.hypot(b[0]-a[0],b[1]-a[1])
- g.save();g.translate(...a);g.rotate(Math.atan2(a[0]-b[0],b[1]-a[1]));g.scale(side,L/100)
  const pattern={
  thigh:'M-33 0 Q-36 29 -31 67 L-29 77 -32 80 Q-26 85 -27 100 L26 100 27 91 31 89 29 84 Q37 41 34 5Z',
  leg:'M-26 -4 Q-29 10 -24 19 L-28 27 Q-26 57 -23 71 L-26 75 -23 79 -27 85 -25 90 -27 96 Q-11 101 23 97 L24 90 27 87 22 81 25 78 22 71 Q30 36 26 20 L23 15 28 11 26 -3Z',
  sleeve:'M-23 -1 Q-27 27 -24 57 L-20 72 -24 75 -20 81 -22 88 -19 103 20 102 25 88 22 83 26 77 Q22 71 24 58 Q29 26 23 0Z',
  cuff:'M-20 -4 Q-26 18 -21 40 L-18 60 -21 66 -16 75 -14 76 -15 92 Q-5 96 14 93 L15 78 20 75 18 68 22 64 20 58 Q24 29 21 17 L23 8 19 -3Z'
  }
- path(g,pattern[kind],charcoal)
+for(const key in pattern)pattern[key]=new Path2D(pattern[key])
+function garment(a,b,kind,side){
+ const g=actor,L=Math.hypot(b[0]-a[0],b[1]-a[1])
+ g.save();g.translate(...a);g.rotate(Math.atan2(a[0]-b[0],b[1]-a[1]));g.scale(side,L/100)
+ g.fillStyle=charcoal;g.fill(pattern[kind])
  g.restore()
  const radius={thigh:33,leg:26,sleeve:23,cuff:20}[kind]
  dot(g,...a,radius,radius,charcoal)
@@ -495,25 +611,30 @@ function curveAt(values,time,loop=false){
  const a=read(i-1),b=read(i),c=read(i+1),d=read(i+2)
  return b+.5*t*((c-a)+t*((2*a-5*b+4*c-d)+t*(3*(b-c)+d-a)))
 }
+function stepPhase(j,t){
+ if(!j.beats)return (j.steps||0)*t
+ const a=j.beats,n=j.steps,time=t*j.dt
+ let i=0
+ while(i<n-1&&a[i+1]<time)i++
+ const span=a[i+1]-a[i],u=clamp((time-a[i])/span)
+ const left=i?2*span/(a[i+1]-a[i-1]):1
+ const right=i+1<n?2*span/(a[i+2]-a[i]):1
+ return i+ease(u)+u*(1-u)*((1-u)*left-u*right)
+}
+let offset=0
 function figure(j,t,seconds){
  const g=actor
- if(j.drop&&!j.placed){
-  j.placed=true
-  const x=j.hand[0]-17
-  supplies.fillStyle='#5e5042a3';supplies.fillRect(x,ground-42,16,42)
-  supplies.fillRect(x+5,ground-48,6,6)
-  supplies.fillStyle=['#a05e43','#ebe3cb','#4c4841','#eed6bd','#75695f'][j.can]
-  supplies.fillRect(x,ground-36,16,10)
- }
- g.clearRect(0,0,W,H+100)
+ drawKit(j,seconds)
+ g.clearRect(offset,0,W,H+100)
  const [look,torso,nod]=j.inspect?response(j,seconds):[0,0,0]
  const N=j.steps||0,dir=j.inspect||j.x<j.pos?-1:1,travel=Math.abs(j.x-j.pos)
  const pi=Math.PI,local=N&&j.local
  // A little more time over one supporting leg; ease the last step into the stop.
- const f=N*t+(N&&!local?(.042*Math.sin(pi*N*t)+.018*Math.sin(2*pi*t))*Math.sin(pi*t):0)
+ const f=stepPhase(j,t)
  const breath=Math.sin(seconds*1.85+.27*Math.sin(seconds*1.12))
  const turn=N&&!local?ease(f/.83)*ease((N-f)/.87):0
- const glance=N&&!local?ease(f/.61)*ease((N-f)/1.04):look
+ const kneel=ease((seconds-downAt)/1.33)-ease((seconds-riseAt)/1.02)
+ const glance=N&&!local?ease(f/.61)*ease((N-f)/1.04):look+.87*kneel
  // Fixed contact locations, with easing limited to departure and arrival.
  function progress(v){
   if(!N)return 0
@@ -552,7 +673,7 @@ function figure(j,t,seconds){
     foot.x=lerp(foot.x,land,clamp(curveAt(gait.travel,v)))
    }
   }
-  bob=turn*curveAt(gait.hip,f,true)
+  bob=.85*turn*curveAt(gait.hip,f,true)
  }else if(j.inspect){
   // The ground plane slopes toward the viewer. Each retreat and return has
   // its own contact times. The painter scans the wall while standing back.
@@ -574,6 +695,24 @@ function figure(j,t,seconds){
   shift-=torso*13
   bob=-(feet[0].lift+feet[1].lift)*.28
  }
+ // Slide only the transparent actor canvas beyond the mural. The feet
+ // and body stay in wall coordinates, including on ultrawide screens.
+ const nextOffset=Math.floor((x-340)/320)*320
+ if(nextOffset!==offset){
+  offset=nextOffset
+  g.setTransform(.5,0,0,.5,-offset*.5,0)
+  g.canvas.style.left=(offset/W*100)+'%'
+ }
+ g.save()
+ if(j.phase==='arrive'){
+  // Right edge of the illustrated news box, in the 800-unit street view.
+  const edge=(dx,dy)=>[fromBox+dx*boxScale,ground+(dy-628.8)*boxScale]
+  g.beginPath()
+  for(const pt of [[224,460],[225,485],[226,506],[227,523],[229,566],[233,636],[235,663],[800,663],[800,260],[222,260]])g.lineTo(...edge(...pt))
+  g.closePath();g.clip()
+  const depth=ease(t),scale=.72+.28*depth
+  g.translate(x,ground-6*boxScale*(1-depth));g.scale(scale,scale);g.translate(-x,-ground)
+ }
  const [dx,level]=weight(seconds+.058)
  const [future,aim]=weight(seconds+.18)
  const relaxed=(1-turn)*(1-depth)
@@ -583,8 +722,8 @@ function figure(j,t,seconds){
  const trail=dir*(curveAt(gait.wrist,f-.045,true)-34)/270*turn
  const counter=dir*(curveAt(gait.wrist,f+1,true)-34)/270*turn
  let [hx,hy]=point(j,t)
- const squat=ease((level-376)/318)*relaxed
- const fold=level>290?ease((weight(seconds+.146)[1]-369)/320)*relaxed:0
+ const squat=lerp(ease((level-376)/318)*relaxed,1.05,kneel)
+ const fold=lerp(level>290?ease((weight(seconds+.146)[1]-369)/320)*relaxed:0,1.06,kneel)
  const reach=ease((270-level)/145)
  const lean=Math.max(-51,Math.min(70,dx*.39))*(1-turn)
  // Pelvis carries the step; ribs follow and the head leads the shoulders.
@@ -592,7 +731,7 @@ function figure(j,t,seconds){
  const load=turn*Math.cos(2*rhythm-.48)
  const slump=turn*(1+.08*breath)+.48*torso
  const restSide=(1-turn)*(6*Math.sin(.78*seconds)+3*breath+7*depth)
- const hip=[x+shift+lean*.17-25*squat+balance-dir*turn*6+restSide,420+117*squat-9*reach-bob+depth*21]
+ const hip=[x+kneel*(17+13*Math.tanh((dx-80)/110))+shift+lean*.17-25*squat+balance-dir*turn*6+restSide,420+38*kneel+117*squat-9*reach-bob+depth*21]
  const sx=hip[0]+lean*.88+66*fold+dir*(25*slump+2.4*load)+shift*.18+scan*8-torso*6-nod*2-balance*.48-restSide*1.25
  const sy=hip[1]-154+44*fold+2*breath-depth*6+nod*3+turn*2*Math.sin(rhythm-.8)+slump*7+1.8*load
  const slope=restSide*.48+reach*6+swing*4+3*(1-turn)
@@ -600,6 +739,10 @@ function figure(j,t,seconds){
   const u=turn
   hx=lerp(x+(j.inspect?72:58)+shift*.8,sx-dir*4,u)-trail*(84+4*Math.sin(seconds*2))
   hy=lerp(j.inspect?391:399,sy+157,u)-turn*21*Math.cos(rhythm-.34)**2+depth*33
+ }
+ if(j.carrying&&turn){
+  hx=lerp(hx,sx+71-23*trail,turn)
+  hy=lerp(hy,sy+163+4*Math.sin(rhythm),turn)
  }
  hx-=torso*12;hy+=torso*21+nod*2
  if(j.shake)hy+=Math.sin(t*pi*2*j.shake)*24*Math.sin(pi*t)**2
@@ -609,7 +752,7 @@ function figure(j,t,seconds){
   const toe=lerp(side,dir,turn)
   const left=33-16*toe,right=33+16*toe
   const pivot=angle>0?right:-left
-  const fx=p.x+pivot*(1-Math.cos(angle))+22*Math.sin(angle)
+  const fx=p.x+kneel*(side<0?-52:66)+pivot*(1-Math.cos(angle))+22*Math.sin(angle)
   const fy=p.y-p.lift-pivot*Math.sin(angle)-22*Math.cos(angle)
   const seat=[hip[0]+side*(28-28*turn+6*Math.cos(rhythm)*turn),hip[1]+side*(turn*3*Math.sin(rhythm)+balance*.21)]
   const foot=[fx,fy]
@@ -617,6 +760,8 @@ function figure(j,t,seconds){
   const stride=turn*clamp(travel/(Math.max(1,N)*166))
   const marker=curveAt(gait.knee,f+(side===dir?1:0),true)
   knee[0]=lerp(knee[0]+squat*31,x+dir*marker*.258,.86*stride)
+  knee[0]=lerp(knee[0],x+(side<0?-47:111),kneel)
+  knee[1]=lerp(knee[1],side<0?ground-26:ground-103,kneel)
   garment(seat,knee,'thigh',side);garment(knee,foot,'leg',side)
   g.save();g.translate(fx,fy);g.rotate(angle)
   path(g,`M-19 -10 L19 -10 Q21 3 ${right-8} 5 Q${right+2} 6 ${right} 15 L${right+1} 19 Q${right-2} 23 7 22 L-5 20 -10 22 ${-left} 22 ${-left-1} 16 ${-left+1} 14 Q${-left} 6 -19 -10Z`,charcoal)
@@ -664,7 +809,7 @@ function figure(j,t,seconds){
  g.restore()
  g.save();g.translate(neckX,neckY-8)
  const v=glance
- g.rotate(((aim-310)*.00053+.029*breath)*(1-v)+dir*(.205+.022*Math.sin(rhythm-.4))*v+scan*.12+look*.15-nod*.235)
+ g.rotate(kneel*(.26-.09*Math.tanh(dx/95))+((aim-310)*.00053+.029*breath)*(1-v)+dir*(.205+.022*Math.sin(rhythm-.4))*v+scan*.12+look*.15-nod*.235)
  g.scale(dir,1)
  // Temple, bridge, nose, broken moustache edge and the rounded beard.
  path(g,`M-19 39 Q-14 28 -23 14 Q-32 6 -32 -14 L32 -19
@@ -696,6 +841,9 @@ function figure(j,t,seconds){
  const ex=wrist[0]-arm[0],ey=wrist[1]-arm[1]
  const flex=105**2-(ex*ex+ey*ey)*.25,slack=Math.sqrt((flex+Math.hypot(flex,970))*.5)
  const elbow=[lerp(Math.max(sx+30-torso*11,arm[0]+ex*.48+slack*(.71-.002*ex)),sx-dir*21-swing*46,turn),lerp(arm[1]+ey*.48+slack*(.57+.001*ex),sy+91-9*Math.cos(rhythm)**2,turn)]
+ // Fold the elbow down while reaching into the open duffel.
+ elbow[0]=lerp(elbow[0],arm[0]+ex*.56+slack*.34,kneel)
+ elbow[1]=lerp(elbow[1],arm[1]+ey*.56+slack*.75,kneel)
  // Blend the trapezius down to the top tangent of each sleeve.
  // Follow both sockets in world space even when the rib cage leans.
  for(const [side,[ax,ay]] of [[-1,farShoulder],[1,arm]]){
@@ -712,10 +860,9 @@ function figure(j,t,seconds){
   const a=point(j,clamp(t-.07)),b=point(j,clamp(t+.07))
   tilt=Math.sin(Math.PI*t)*(.21*Math.tanh((b[0]-a[0])/20)-.1*Math.tanh((b[1]-a[1])/25))
  }
- g.save();g.translate(hx,hy);g.rotate(j.shake?Math.sin(t*pi*j.shake*2)*.32*Math.sin(pi*t):.08+swing*.28+tilt)
- if(!j.drop){
-  g.fillStyle=charcoal;g.fillRect(-11,8,23,51);g.fillRect(-5,1,11,8)
- }
+ if(j.carrying)duffel(g,hx,hy+32,turn*(.11*Math.sin(rhythm-.74)+.04),0,charcoal)
+ g.save();g.translate(hx,hy);g.rotate(j.shake?Math.sin(t*pi*j.shake*2)*.32*Math.sin(pi*t):j.carrying?0:(.08+swing*.28+tilt)*clamp((630-hy)/95))
+ if(j.held>=0)spray(g,charcoal,j.can)
  dot(g,-6,32,15,14,charcoal)
  g.restore()
  // Keep the dropped hood shallow, with its bottom seam following the shoulders.
@@ -723,25 +870,36 @@ function figure(j,t,seconds){
  g.globalCompositeOperation='destination-out';g.globalAlpha=.28
  path(g,`M${-31+hood*13} -8 Q${-44+hood*16} 13 ${-8-hood*18} 25 Q${10-hood*16} 23 ${30-hood*18} 2`,charcoal,3.6)
  g.restore()
+ if(!j.carrying&&x<820){
+  g.globalCompositeOperation='destination-out'
+  g.drawImage(cover.canvas,108,556,384,156)
+ }
+ g.restore()
 }
 let visible=false,ready=false,elapsed=0,idx=0,previous=0,last=0,handle=0,done=false
+function discard(phase){
+ if(phase==='fill')release(base)
+ if(phase==='shadows')release(dark)
+ if(phase==='outline'){release(paint);release(mask)}
+}
 function advance(time){
  while(idx<jobs.length){
   const j=jobs[idx],t=clamp((time-j.start)/j.dt)
   deposit(j,previous,t)
   if(t<1){
-   previous=t;figure(j,t,time);stage.dataset.phase=j.phase
+   previous=t;figure(j,t,time);if(stage.dataset.phase!==j.phase)stage.dataset.phase=j.phase
    if(j.phase==='admire'||j.phase==='leave')btn.hidden=false
    return
   }
+  if(jobs[idx+1]?.phase!==j.phase)discard(j.phase)
   previous=0;idx++
  }
- actor.clearRect(0,0,W,H+100);stage.dataset.phase='done';btn.hidden=false;done=true
+ drawKit(jobs.at(-1),end);release(actor);release(cover);jobs.length=0;stage.dataset.phase='done';btn.hidden=false;done=true
 }
 function run(now){
  handle=0
  if(!ready||!visible||document.hidden||done)return
- if(last&&now-last<12){handle=requestAnimationFrame(run);return}
+ if(last&&now-last<15){handle=requestAnimationFrame(run);return}
  if(last)elapsed+=Math.min(.085,(now-last)/1000)
  last=now
  advance(elapsed)
@@ -759,6 +917,7 @@ function place(){
  stage.style.width=width+'px';stage.style.height=width/3+'px'
  stage.style.left=(w/2+h*.32+(room-width)*.44)+'px'
  stage.style.top=(h*.786-width*ground/W)+'px'
+ if(visible)boxCoords()
  if(handle)cancelAnimationFrame(handle)
  last=0;handle=0
  if(visible&&!ready&&document.body.dataset.phase==='ready')start()
@@ -770,6 +929,7 @@ async function start(){
  if(ready||img.src||!visible)return
  img.src='silver.png'
  await img.decode()
+ if(!visible){img.removeAttribute('src');return}
  texture();build()
  stage.dataset.duration=end.toFixed(2)
  ready=true
