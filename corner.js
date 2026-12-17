@@ -290,17 +290,21 @@ const soundscape=(()=>{
  }
  // Tilt only the neck and head. The existing shuffle owns both perches.
  const pair=$('lovebirds'),still=matchMedia('(prefers-reduced-motion: reduce)')
- function neck(id,raised,dx,dy){
-  const g=$(id),body=g.querySelector('path[fill="url(#doveBody)"]'),eyes=g.querySelectorAll('circle')
+ function neck(id,raised){
+  const g=$(id),body=g.querySelector('[data-body]')
   const rest=body.getAttribute('d'),digits=/\d+/g,base=rest.match(digits).map(Number),pose=raised.match(digits).map(Number)
-  return k=>{
+  let idle=0,greeting=0
+  function draw(){
+   const k=greeting+idle*(1-greeting)
    let i=0
    body.setAttribute('d',k?rest.replace(digits,()=>{const n=i++;return (base[n]+k*(pose[n]-base[n])).toFixed(2)}):rest)
-   eyes.forEach(e=>k?e.setAttribute('transform','translate('+dx*k+' '+dy*k+')'):e.removeAttribute('transform'))
   }
+  const greet=k=>{greeting=k;draw()}
+  greet.idle=k=>{idle=k;draw()}
+  return greet
  }
- const first=neck('left028','M320 170Q323 146 341 135Q346 130 345 119Q347 108 358 109Q365 109 369 115L377 116L370 121Q365 125 369 142Q374 159 357 170Q346 177 320 170Z',-5,-6)
- const reply=neck('right028','M385 119L392 119Q397 111 408 115Q417 118 417 131Q416 140 420 145Q433 153 435 179L439 190L428 187Q394 188 391 161Q389 151 395 136Q397 128 392 125Z',4,-7)
+ const first=neck('left028','M320 170Q323 146 341 135Q346 130 345 119Q347 108 358 109Q365 109 369 115L377 116L370 121Q365 125 369 142Q374 159 357 170Q346 177 320 170Z')
+ const reply=neck('right028','M385 119L392 119Q397 111 408 115Q417 118 417 131Q416 140 420 145Q433 153 435 179L439 190L428 187Q394 188 391 161Q389 151 395 136Q397 128 392 125Z')
  let animation=0,lastVisit=-Infinity,recording,request=0,inside=false
  const notes=new Set()
  function chirpData(){
@@ -310,7 +314,7 @@ const soundscape=(()=>{
  window.addEventListener('street-ready',chirpData,{once:true})
  let buffer
  function settle(){
-  cancelAnimationFrame(animation);first(0);reply(0)
+  cancelAnimationFrame(animation);animation=0;first(0);reply(0)
  }
  function greet(){
   if(still.matches)return
@@ -325,6 +329,62 @@ const soundscape=(()=>{
   }
   animation=requestAnimationFrame(frame)
  }
+ // Local perch offsets leave the mix's approach and embrace in control.
+ ;(()=>{
+  const ease=x=>.5-.5*Math.cos(Math.PI*Math.max(0,Math.min(1,x)))
+  const between=(a,b)=>a+Math.random()*(b-a)
+  function perch(id,sign,x,y,slope,look){
+   const bird=$(id),offset=document.createElementNS(bird.namespaceURI,'g')
+   bird.before(offset);offset.append(bird)
+   let timer,frame,distance=0,tilt=0,nod=0
+   function paint(d,a,k){
+    distance=d;tilt=a;nod=k
+    if(d||a)offset.setAttribute('transform','translate('+d+' '+(slope*d)+') rotate('+a+' '+x+' '+y+')')
+    else offset.removeAttribute('transform')
+    look(k)
+   }
+   function wait(delay){
+    if(!still.matches&&!document.hidden)timer=setTimeout(move,delay)
+   }
+   function move(){
+    if($street.hasAttribute('data-pair-moving')||inside||animation||blocked())return wait(1100)
+    const close=current===3&&playing()
+    const steps=close?0:distance?Math.round(Math.abs(distance)/6):Math.random()<.62?Math.floor(between(2,5)):0
+    const from=distance,to=steps?(from?0:sign*steps*6):from
+    const span=steps?steps*between(205,290):between(360,760)
+    const angle=sign*(close?-1.5:between(2,5)),height=close ? .16:between(.4,.85)
+    const start=performance.now()
+    function tick(now){
+     const t=now-start,u=Math.min(1,t/span),phase=u*steps,n=Math.floor(phase)
+     const travel=steps?(n+ease(phase-n))/steps:0
+     const glance= ease(t/160)-ease((t-span)/235)
+     const rock=Math.sin(phase*Math.PI)
+     paint(from+(to-from)*travel,angle*glance+rock*1.8,height*glance)
+     if(t<span+240)frame=requestAnimationFrame(tick)
+     else {paint(to,0,0);wait(between(2600,8800))}
+    }
+    frame=requestAnimationFrame(tick)
+   }
+   function reset(){
+    clearTimeout(timer);cancelAnimationFrame(frame)
+    const d=distance,a=tilt,k=nod,start=performance.now()
+    function home(now){
+     const m=1-ease((now-start)/530)
+     paint(d*m,a*m,k*m)
+     if(m)frame=requestAnimationFrame(home)
+    }
+    if(!still.matches&&!document.hidden&&(d||a||k))frame=requestAnimationFrame(home)
+    else paint(0,0,0)
+    wait(between(2100,5700))
+   }
+   window.addEventListener('street-ready',reset,{once:true})
+   $street.addEventListener('pair-motion',reset)
+   still.addEventListener('change',reset)
+   document.addEventListener('visibilitychange',reset)
+  }
+  perch('left028',-1,342,178,.205,first.idle)
+  perch('right028',1,413,191,.164,reply.idle)
+ })()
  function quietPair(){
   request++
   for(const n of notes){fade(n.vol,0,.04);n.source.stop(clock()+.05)}

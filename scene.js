@@ -193,33 +193,21 @@ ${Object.entries(clips).map(([k,d])=>'<clipPath id="clip'+k+'"><path d="'+d+'"/>
   <path d="M298 124Q311 131 325 129M356 125Q375 124 388 111" stroke="#0d0f0e" stroke-width="3.5" fill="none"/>
  </g>
 </g></g>
-<defs>
-<linearGradient id="doveBody" x1=".2" y1=".1" x2=".46" y2=".96"><stop stop-color="#252628"/><stop offset=".5" stop-color="#44443b"/><stop offset="1" stop-color="#141817"/></linearGradient>
-<linearGradient id="doveWing" x1=".62" y1=".1" x2=".2" y2=".9"><stop stop-color="#585447"/><stop offset=".35" stop-color="#393b34"/><stop offset="1" stop-color="#1a1c1a"/></linearGradient>
-</defs>
 <g transform="translate(0 44.27083) scale(.26041667)">
 <path fill="#fbedda" d="M198 126Q260 139 304 155L322 136L346 122L347 111L365 111L382 119L389 117L405 117L426 135L444 184L488 186L504 198L502 210L447 215L445 228L425 229L413 209L342 195L320 211L299 206L290 181Q246 159 192 137Z"/>
 <path id="birdWire" d="M185 130Q350 193 518 203" fill="none" stroke="#252622" stroke-width="4.9" stroke-linecap="round"/>
 <path d="M183 128Q335 184 521 205M185 134Q363 197 519 205" stroke="#161815" stroke-width="1.4" fill="none" opacity=".85"/>
 <path d="M197 132Q281 162 304 165M356 182L400 191M446 196L493 201" fill="none" stroke="#a09073" stroke-width="1.4"/>
-<path d="M474 199L501 198L524 201L519 205L505 203Z" fill="#282823"/><g id="left028">
-<path d="M326 171L308 200L307 203L311 204L324 188L315 205L319 206L338 174Z" fill="#21221e" stroke="#161918" stroke-width="1.2"/>
-<path d="M339 170L337 178L333 179M349 171L351 180L354 182" stroke="#201e18" stroke-width="2.3" fill="none"/>
-<path d="M320 170Q323 146 341 135Q348 130 349 122Q353 111 364 115Q370 116 373 124L380 127L372 129Q366 131 369 142Q374 159 357 170Q346 177 320 170Z" fill="url(#doveBody)" stroke="#1b1c1a" stroke-width="1.55"/>
-<path d="M322 168Q329 142 349 137Q361 145 345 157L337 165L341 159Z" fill="url(#doveWing)" stroke="#242621" stroke-width="1.2"/>
-<path d="M322 166Q346 158 352 145Q351 157 322 166M345 143L351 137L349 144Z" fill="#bca784"/>
-<path d="M326 159L344 147M356 133L362 136M347 162L338 169" stroke="#747061" fill="none" stroke-width=".85"/>
-<circle cx="364" cy="123" r="2.55" fill="#111613"/><circle cx="364.6" cy="122.6" r="1.35" fill="#decbaa"/>
+<path d="M474 199L501 198L524 201L519 205L505 203Z" fill="#282823"/><g opacity=".81" fill="#333532" stroke="#333532"><g id="left028">
+<path d="M326 171L308 200L307 203L311 204L324 188L315 205L319 206L338 174Z" stroke-width="1.2"/>
+<path d="M339 170L337 178L333 179M349 171L351 180L354 182" stroke-width="2.3" fill="none"/>
+<path d="M320 170Q323 146 341 135Q348 130 349 122Q353 111 364 115Q370 116 373 124L380 127L372 129Q366 131 369 142Q374 159 357 170Q346 177 320 170Z" data-body="" stroke-width="1.55"/>
 </g>
 <g id="right028">
-<path d="M418 183L429 224L433 223L431 207L437 222L441 220L429 183Z" fill="#23251f" stroke="#1a1b17" stroke-width="1.2"/>
-<path d="M408 182L405 190L402 190M417 186L416 193L421 194" fill="none" stroke="#201e18" stroke-width="2.3"/>
-<path d="M381 130L389 127Q395 117 406 122Q412 125 413 137Q413 143 420 145Q433 153 435 179L439 190L428 187Q394 188 391 161Q389 151 393 140Q393 134 388 132Z" fill="url(#doveBody)" stroke="#1b1c1a" stroke-width="1.55"/>
-<path d="M414 145Q427 144 433 174L436 188L424 178L427 184Q407 168 410 153Z" fill="url(#doveWing)" stroke="#1c201e" stroke-width="1.1"/>
-<path d="M410 155Q408 142 422 148L424 152Q414 148 413 155ZM416 164L428 176L418 170Z" fill="#c0a781"/>
-<path d="M397 145L412 139M398 151L407 146M420 158Q428 163 431 174" stroke="#787268" fill="none" stroke-width="1.2"/>
-<circle cx="397" cy="129" r="2.5" fill="#111513"/><circle cx="396.7" cy="128.5" r="1.3" fill="#e3ceae"/>
-</g></g>
+<path d="M418 183L429 224L433 223L431 207L437 222L441 220L429 183Z" stroke-width="1.2"/>
+<path d="M408 182L405 190L402 190M417 186L416 193L421 194" fill="none" stroke-width="2.3"/>
+<path d="M381 130L389 127Q395 117 406 122Q412 125 413 137Q413 143 420 145Q433 153 435 179L439 190L428 187Q394 188 391 161Q389 151 393 140Q393 134 388 132Z" data-body="" stroke-width="1.55"/>
+</g></g></g>
 <defs>
  <linearGradient id="paperEdge" x1="0" x2="0" y1="153" y2="273" gradientUnits="userSpaceOnUse">
   <stop stop-color="white" stop-opacity="0"/><stop offset=".075" stop-color="white"/>
