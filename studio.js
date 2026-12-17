@@ -5,7 +5,7 @@
  let pending, sequence=0, fade
  function prepare(){
   if(!pending){
-   pic.src='studio.webp'
+   pic.src='studio.webp?v=82'
    pending=pic.decode().catch(()=>{pending=null;throw Error('Studio unavailable')})
   }
   return pending

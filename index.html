@@ -406,6 +406,8 @@ body:is([data-phase=revealing],[data-phase=ready]) .corner-story{opacity:1}
 #studioView::-webkit-scrollbar{display:none}
 #studioPrint{position:relative;top:50%;transform:translateY(-50%);height:100%;width:max-content;min-width:100%}
 #studioPrint img{display:block;height:100%;width:auto;max-width:none;pointer-events:none}
+.dark #studioPrint::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;
+ background:linear-gradient(#74869f,#9ea5a8 48%,#d3ac8b 85%,#97877b)}
 #studioPrint button{position:absolute;left:67.6%;top:39.3%;width:25.4%;height:24.4%;appearance:none;background:transparent;border:0;padding:0;cursor:pointer;touch-action:pan-x;-webkit-tap-highlight-color:transparent;outline:none}
 #studioPrint button:focus-visible{outline:2px dashed #ebc27b;outline-offset:-4px}
 @media(min-aspect-ratio:3/2){
@@ -420,4 +422,4 @@ body:is([data-phase=revealing],[data-phase=ready]) .corner-story{opacity:1}
   </div>
  </div>
 </dialog>
-<script src="studio.js?v=79"></script></body></html>
+<script src="studio.js?v=82"></script></body></html>
