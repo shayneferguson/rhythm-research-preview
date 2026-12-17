@@ -182,8 +182,131 @@ body:is([data-phase=revealing],[data-phase=ready]) .corner-story{opacity:1}
 }
 </style>
 <header class="corner-story">
-<h1>The<br>Corner</h1>
+<h1>The<br>Corner<span aria-hidden="true" style="display:inline-block;width:0;height:0"></span></h1>
 <p>Every neighbourhood has one.</p>
 </header>
 </main><audio preload="none"></audio><div role="status" class="sr"></div><script src="scene.js?v=dusk38"></script><script src="corner01.js?v=quiet39"></script><div id="program-status" class="sr" role="status"></div>
-<script src="detail.js?v=turn36"></script><script src="corner.js?v=quiet39"></script><script>window.finishStreet()</script></body></html>
+<script src="detail.js?v=turn36"></script><script src="corner.js?v=quiet39"></script><script>window.finishStreet()</script><script>
+// A single visitor. Only its small transparent drawing surface is repainted.
+;(()=>{
+ const title=document.querySelector('.corner-story h1')
+ const motion=matchMedia('(prefers-reduced-motion: reduce)')
+ const canvas=document.createElement('canvas')
+ canvas.setAttribute('aria-hidden','true')
+ canvas.style.cssText='position:fixed;top:0;left:0;pointer-events:none;z-index:2;opacity:.81;display:none'
+ const c=canvas.getContext('2d')
+ const clamp=v=>Math.max(0,Math.min(1,v))
+ const ease=v=>clamp(v)**2*(3-2*clamp(v))
+ const pulse=(t,a,b,d)=>ease((t-a)/(b-a))-ease((t-b)/(d-b))
+ const ink='#333532'
+ function paint(d,f,stroke,w=1.6){
+  const p=new Path2D(d)
+  if(f){c.fillStyle=f;c.fill(p)}
+  if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke(p)}
+ }
+ function pivot(x,y,a){c.translate(x,y);c.rotate(a);c.translate(-x,-y)}
+ // A bent wrist on recovery, spread primary feathers on the power stroke.
+ function wing(phase,amount,far){
+  const p=phase+(far?.32:0),lift=Math.sin(p),bend=(1+Math.cos(p))*.5
+  c.save();c.translate(3,-25)
+  const x=-17+amount*(17+10*lift+(far?12:-6))
+  const y=7-amount*(10+27*lift)
+  const tx=-34+amount*(14+16*lift-12*bend+(far?25:-5))
+  const ty=14-amount*(19+47*lift+14*Math.sin(p-.75)-9*bend)
+  const X=(k)=>tx+(x-tx)*k,Y=k=>ty+(y-ty)*k
+  const dir=Math.tanh(3*lift)
+  const w=amount*dir
+  const d='M10 -3 Q'+(x+14)+' '+(y-4)+' '+x+' '+y+
+   ' L'+tx+' '+ty+' l'+(-3*w)+' '+(6*w)+
+   ' L'+(X(.32)-4)+' '+(Y(.32)+3*w)+' L'+(tx-8)+' '+(ty+10*w)+
+   ' L'+(X(.4)-10)+' '+(Y(.4)+7*w)+' L'+(tx-11)+' '+(ty+16*w)+
+   ' Q'+(x-18)+' '+(y+11)+' -12 10 Q5 13 10 -3Z'
+  paint(d,ink,ink)
+  c.restore()
+ }
+ function draw(t,flight,beat,fold,press,tail,look,tilt,tuck){
+  c.clearRect(-145,-145,290,290)
+  c.save()
+  const bob=press*6+flight*(1.7*Math.cos(beat-.4))+.7*Math.sin(t*3)*(1-flight)
+  c.translate(0,bob);pivot(0,-22,flight*.53+press*.09-.16*pulse(t,1.07,1.25,1.54))
+  if(fold>.02)wing(beat,fold,true)
+  c.save();pivot(-16,-15,tail)
+  paint('M-14 -23L-55 -6L-52 -3L-34 -7L-48 -2L-44 0L-10 -12Z',ink,ink)
+  c.restore()
+  paint('M-29 -12Q-25 -26 -7 -36Q4 -42 7 -48L25 -44Q21 -39 24 -32C29 -13 12 -4 -5 -8Z',ink,ink,1.9)
+  c.save();pivot(12,-40,look-flight*.54)
+  paint('M4 -43Q8 -63 23 -57Q29 -55 30 -49L38 -46L29 -44Q26 -41 23 -35L8 -36Z',ink)
+  paint('M4 -43Q8 -63 23 -57Q29 -55 30 -49L38 -46L29 -44Q26 -41 23 -35',null,ink,1.9)
+  paint('M29 -49L38 -46L28 -45Z',ink)
+  c.restore()
+  c.save();pivot(0,-26,tilt)
+  if(fold<.3){
+   paint('M-31 -12Q-19 -35 1 -35Q13 -30 -3 -21L-18 -14L-15 -18Z',ink,ink)
+  }
+  if(fold>0){c.globalAlpha=ease(fold/.30);wing(beat,fold,false)}
+  c.restore();c.restore()
+  for(const sign of [-1,1]){
+   const x=sign*6-14*tuck,y=-15*tuck
+   paint('M'+(sign*5-4*flight)+' '+(-11+bob)+'L'+(x-2)+' '+(y-4)+'L'+x+' '+y+'l5 0m-5 0l-3 1',null,ink,2.25)
+  }
+ }
+ let raf,timer,epoch,waitUntil,ended=false,ready=false,pose,started=false
+ const fast=new URLSearchParams(location.search).get('visit')==='early'
+ const approach=1.32,leap=10.9,end=12.7
+ function show(now){
+  const t=(now-epoch)/1000
+  const {x,y,s,box}=pose
+  if(t>=end){ended=true;canvas.remove();return}
+  const u=clamp(t/approach),v=clamp((t-leap)/(end-leap))
+  const slip=1-u
+  const flight=1-ease((t-.68)/.57)+ease((t-leap)/.26)
+  const fold=1-ease((t-1.25)/.24)+ease((t-leap+.12)/.16)
+  // A short glide and two braking strokes, followed by an upstroke at contact.
+  const beat=2*Math.PI*(t<leap-1?4.65*t-.95*ease((t-.34)/.42)+.12:5.1*(t-leap)+.29)
+  const press=pulse(t,1.32,1.43,1.68)+pulse(t,leap-.25,leap-.08,leap+.05)
+  const tail=.16-.06*press-.34*flight-.2*pulse(t,1.33,1.57,1.94)+.17*pulse(t,4,4.19,4.62)+.09*pulse(t,8.4,8.55,8.99)
+  const tilt=-.22*pulse(t,1.62,1.76,2.04)-.1*pulse(t,2.15,2.27,2.46)
+  const look=.43*pulse(t,2.76,3.04,3.71)-.21*pulse(t,5.14,5.31,6.52)+.29*pulse(t,7.85,8.09,8.55)-.25*pulse(t,10.16,10.35,10.95)
+  const tuck=1-ease((t-.98)/.30)+ease((t-leap)/.22)-.25*pulse(t,1.12,1.23,1.32)
+  const px=x-(x+110*s)*slip**1.78+(innerHeight*.41+100*s)*v**1.47
+  const py=y-(s*197+innerHeight*.061)*Math.sin(slip*1.75)+(-s*48)*pulse(t,.2,.73,1.21)+2*s*flight*Math.sin(beat)- (y+120*s)*(.9*v+.1*v*v)
+  if(t<=1.45||t>=leap||pose.moved)canvas.style.transform='translate3d('+(px-box/2)+'px,'+(py-box/2)+'px,0)'
+  pose.moved=false
+  draw(t,flight,beat,fold,press,tail,look,tilt,tuck)
+  const moving=t<2.6||t>10.6
+  if(moving)raf=requestAnimationFrame(show)
+  else timer=setTimeout(()=>raf=requestAnimationFrame(show),look||tail!==.16?45:105)
+ }
+ function place(){
+  cancelAnimationFrame(raf);clearTimeout(timer)
+  if(ended||!ready)return
+  if(document.hidden||motion.matches||!title.offsetWidth){
+   canvas.style.display='none';started=false;waitUntil=0;return
+  }
+  if(!waitUntil)waitUntil=performance.now()+(fast?2100:15000+Math.random()*5000)
+  if(!started&&performance.now()<waitUntil){timer=setTimeout(place,waitUntil-performance.now()+1);return}
+  const node=title.querySelector('br').nextSibling,r=document.createRange()
+  const n=node.data.indexOf('n')
+  r.setStart(node,n);r.setEnd(node,n+1)
+  const rect=r.getBoundingClientRect(),em=parseFloat(getComputedStyle(title).fontSize)
+  const s=em*.0064,box=Math.ceil(270*s),dpr=Math.min(3,devicePixelRatio||1)
+  canvas.width=canvas.height=Math.ceil(box*dpr)
+  canvas.style.width=canvas.style.height=box+'px'
+  c.translate(canvas.width/2,canvas.height/2);c.scale(.7*s*canvas.width/box,.7*s*canvas.width/box)
+  c.lineCap=c.lineJoin='round';c.font='700 '+em+'px CornerGeist'
+  pose={moved:true,x:rect.left+rect.width*.59,y:title.lastElementChild.getBoundingClientRect().top-c.measureText('n').actualBoundingBoxAscent+.4,s,box}
+  if(!started){started=true;epoch=performance.now()}
+  if(!canvas.isConnected)document.body.append(canvas)
+  canvas.style.display='block';raf=requestAnimationFrame(show)
+ }
+ window.addEventListener('street-ready',async()=>{
+  if(!motion.matches&&title.offsetWidth)await document.fonts.load("700 80px CornerGeist").catch(()=>{})
+  ready=true;place()
+  new ResizeObserver(place).observe(title)
+  window.addEventListener('resize',place)
+  document.addEventListener('visibilitychange',place)
+  motion.addEventListener('change',place)
+ },{once:true})
+})()
+
+</script></body></html>
