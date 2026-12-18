@@ -399,15 +399,35 @@ body:is([data-phase=revealing],[data-phase=ready]) .corner-story{opacity:1}
  },{once:true})
 })()
 
-</script><script src="wall.js?v=83"></script><style>
+</script><script src="wall.js?v=86"></script><style>
 #room028{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;overflow:hidden;background:#302923;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
 #room028::backdrop{background:transparent}
 #studioView{position:absolute;inset:0;overflow-x:auto;overflow-y:hidden;touch-action:pan-x;overscroll-behavior:none;scrollbar-width:none;outline:none}
 #studioView::-webkit-scrollbar{display:none}
 #studioPrint{position:relative;top:50%;transform:translateY(-50%);height:100%;width:max-content;min-width:100%}
 #studioPrint img{display:block;height:100%;width:auto;max-width:none;pointer-events:none}
-.dark #studioPrint::after{content:"";position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply;
- background:linear-gradient(#74869f,#9ea5a8 48%,#d3ac8b 85%,#97877b)}
+#studioPrint{isolation:isolate;background:#0a1018;--ambient:#1b2634;--lamp:#ffb261;--monitor:#b6dcec}
+.dark #studioPrint{--ambient:#121c2b;--lamp:#e89a50;--monitor:#a8cde1}
+#studioPrint::before,#studioPrint::after{content:"";position:absolute;inset:0;pointer-events:none}
+#studioPrint::before{z-index:1;mix-blend-mode:multiply;
+ background:
+ radial-gradient(ellipse 16% 15% at 79% 51%,var(--monitor) 24%,#7896b1 54%,#57708f66 79%,transparent),
+ radial-gradient(ellipse 20% 19% at 25% 43%,#aad6e2 5%,#5a91a8 48%,transparent 87%),
+ radial-gradient(ellipse 8% 10% at 47% 35%,#99beaf 15%,transparent 95%),
+ radial-gradient(ellipse 12% 10% at 51% 76%,#ffdaa0 4%,transparent),
+ radial-gradient(ellipse 27% 14% at 35% 56%,var(--lamp),#d47b3c99 49%,transparent),
+ radial-gradient(ellipse 19% 13% at 81% 68%,#7592a6aa,transparent),
+ radial-gradient(ellipse 16% 12% at 89% 10%,#ce773f88,transparent),
+ radial-gradient(ellipse 9% 18% at 11% 38%,#ca803e99,transparent),
+ radial-gradient(ellipse 9% 16% at 57% 38%,#c5874d99,transparent),
+ radial-gradient(ellipse 55% 34% at 44% 63%,#80513a99,transparent),var(--ambient)}
+#studioPrint::after{z-index:1;background:
+ radial-gradient(ellipse 24% 25% at 78% 52%,#7fbbdc23,transparent),
+ radial-gradient(ellipse 22% 17% at 25% 44%,#65c4e421,transparent),
+ radial-gradient(ellipse 9% 8% at 52% 76%,#ffb35820,transparent),
+ radial-gradient(ellipse 68% 60% at 51% 51%,transparent 48%,#04070da8 100%),#07121c52;
+ mix-blend-mode:screen}
+#studioPrint button{z-index:2}
 #studioPrint button{position:absolute;left:67.6%;top:39.3%;width:25.4%;height:24.4%;appearance:none;background:transparent;border:0;padding:0;cursor:pointer;touch-action:pan-x;-webkit-tap-highlight-color:transparent;outline:none}
 #studioPrint button:focus-visible{outline:2px dashed #ebc27b;outline-offset:-4px}
 @media(min-aspect-ratio:3/2){

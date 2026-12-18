@@ -26,6 +26,7 @@ function prepareWall(){
 const pigments={guide:'#b8845e',tag:'#31291f',shine:'#ffffee'}
 function release(g){g.canvas.width=g.canvas.height=0}
 const guideOpacity=.19,paintOpacity=.45
+let wash=1
 let guideFixed=false
 btn.style.cssText='position:absolute;inset:13% 1% 10%;min-height:44px;pointer-events:auto;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;outline-color:#815b41'
 btn.hidden=true;btn.ariaLabel='Play the finished RESEARCH028 piece'
@@ -492,7 +493,7 @@ function deposit(j,a,b){
   ink.globalAlpha=guideOpacity/paintOpacity
   ink.fillRect(0,0,W,H)
   ink.restore()
-  ink.canvas.style.opacity=paintOpacity
+  ink.canvas.style.opacity=paintOpacity*wash
   guideFixed=true
  }
  const g=pigments[j.type]?ink:mask
@@ -681,7 +682,7 @@ function figure(j,t,seconds){
     foot.x=lerp(foot.x,land,clamp(curveAt(gait.travel,v)))
    }
   }
-  bob=.85*turn*curveAt(gait.hip,f,true)
+  bob=1.12*turn*curveAt(gait.hip,f,true)
  }else if(j.inspect){
   // The ground plane slopes toward the viewer. Each retreat and return has
   // its own contact times. The painter scans the wall while standing back.
@@ -742,20 +743,25 @@ function figure(j,t,seconds){
  // Pelvis carries the step; ribs follow and the head leads the shoulders.
  const profile=turn+torso*.64
  const load=turn*Math.cos(2*rhythm-.48)
+ // Carry the weight through one shoulder. Let the bag follow the hand
+ // and settle the whole gesture before he bends to unpack.
+ const groove=turn*clamp(travel/(Math.max(1,N)*145))
+ const rollBack=groove*Math.cos(rhythm-.65)
+ const settle=groove*Math.cos(2*rhythm-.82)
  const slump=turn*(1+.08*breath)+.48*torso
  const restSide=(1-turn)*(6*Math.sin(.78*seconds)+3*breath+7*depth)
- const hip=[x+kneel*(17+13*Math.tanh((dx-80)/110))+shift+lean*.17-25*squat+balance-dir*turn*6+restSide,420+38*kneel+117*squat-9*reach-bob+depth*21]
- const sx=hip[0]+lean*.88+66*fold+dir*(25*slump+2.4*load)+shift*.18+scan*8-torso*6-nod*2-balance*.48-restSide*1.25
- const sy=hip[1]-154+44*fold+2*breath-depth*6+nod*3+turn*2*Math.sin(rhythm-.8)+slump*7+1.8*load
- const slope=restSide*.48+reach*6+swing*4+3*(1-turn)
+ const hip=[x+kneel*(17+13*Math.tanh((dx-80)/110))+shift+lean*.17-25*squat+balance-dir*(turn*6-5*groove+3*settle)+restSide,420+38*kneel+117*squat-9*reach-bob+depth*21]
+ const sx=hip[0]+lean*.88+66*fold+dir*(25*slump-9*groove+6*rollBack+3.5*load)+shift*.18+scan*8-torso*6-nod*2-balance*.48-restSide*1.25
+ const sy=hip[1]-154+44*fold+2*breath-depth*6+nod*3+turn*2*Math.sin(rhythm-.8)+slump*7+2*load+4*rollBack+1.8*settle
+ const slope=restSide*.48+reach*6+swing*4+7*rollBack+3*(1-turn)
  if((N&&!local)||j.inspect){
   const u=turn
   hx=lerp(x+(j.inspect?72:58)+shift*.8,sx-dir*4,u)-trail*(84+4*Math.sin(seconds*2))
   hy=lerp(j.inspect?391:399,sy+157,u)-turn*21*Math.cos(rhythm-.34)**2+depth*33
  }
  if(j.carrying&&turn){
-  hx=lerp(hx,sx+71-23*trail,turn)
-  hy=lerp(hy,sy+163+4*Math.sin(rhythm),turn)
+  hx=lerp(hx,sx+62-35*Math.cos(rhythm-.43),turn)
+  hy=lerp(hy,sy+155+5*Math.sin(rhythm-.5)-6*Math.cos(rhythm-.43)**2,turn)
  }
  hx-=torso*12;hy+=torso*21+nod*2
  if(j.shake)hy+=Math.sin(t*pi*2*j.shake)*24*Math.sin(pi*t)**2
@@ -782,9 +788,9 @@ function figure(j,t,seconds){
  }
  // The wrist trails the upper arm. The empty hand has a longer arc than the can.
  const rest=breath*5+balance*.4
- const free=[lerp(sx-68+torso*13+rest,sx-dir*2,turn)-counter*(92-5*Math.cos(seconds*1.7)),sy+176-68*squat+4*breath-turn*(5+22*Math.cos(rhythm-.34)**2)]
+ const free=[lerp(sx-68+torso*13+rest,sx-dir*2,turn)-counter*(101-5*Math.cos(seconds*1.7)),sy+176-68*squat+4*breath-turn*(5+22*Math.cos(rhythm-.34)**2)-groove*(11+10*Math.cos(rhythm-.3))]
  const farShoulder=[sx-39*(1-turn)+swing*4+dir*turn*4,sy+18+3*turn+balance*.11+slope*.56]
- const farElbow=[lerp(sx-70+torso*14+rest,sx-dir*19,turn)-dir*turn*curveAt(gait.elbow,f+1,true)*.34,sy+94-30*squat-turn*12*Math.cos(rhythm)**2]
+ const farElbow=[lerp(sx-70+torso*14+rest,sx-dir*28,turn)-dir*turn*curveAt(gait.elbow,f+1,true)*.34,sy+94-30*squat-turn*12*Math.cos(rhythm)**2]
  garment(farShoulder,farElbow,'sleeve',-1);garment(farElbow,free,'cuff',-1)
  dot(g,free[0],free[1]+9,10,16,charcoal)
  // Shape the back and chest separately in the frame of the spine.
@@ -808,7 +814,7 @@ function figure(j,t,seconds){
  g.restore()
  // Let the neck angle change slightly later than the rib cage.
  const neckX=sx+dir*(glance*26+slump*5)+scan*9-look*4-nod*5+relaxed*8*Math.tanh(future/65)
- const neckY=sy-43+nod*6-look*3+turn*2*Math.sin(2*rhythm+.4)+slump*4
+ const neckY=sy-43+nod*6-look*3+turn*2*Math.sin(2*rhythm+.4)+slump*4-2*rollBack-2*settle
  cloth([sx+dir*profile*5,sy+1],[neckX-dir*glance*6,neckY+12],19,15)
  // Folded hood nested inside the denim collar. Keep it low across the back.
  g.save();g.translate(sx,sy);g.scale(dir,1)
@@ -818,7 +824,7 @@ function figure(j,t,seconds){
  g.restore()
  g.save();g.translate(neckX,neckY-8)
  const v=glance
- g.rotate(kneel*(.26-.09*Math.tanh(dx/95))+((aim-310)*.00053+.029*breath)*(1-v)+dir*(.205+.022*Math.sin(rhythm-.4))*v+scan*.12+look*.15-nod*.235)
+ g.rotate(kneel*(.26-.09*Math.tanh(dx/95))+((aim-310)*.00053+.029*breath)*(1-v)+dir*(.205-.085*groove+.035*Math.sin(rhythm-.4)+.038*settle)*v+scan*.12+look*.15-nod*.235)
  g.scale(dir,1)
  // Temple, bridge, nose, broken moustache edge and the rounded beard.
  path(g,`M-19 39 Q-14 28 -23 14 Q-32 6 -32 -14 L32 -19
@@ -844,7 +850,7 @@ function figure(j,t,seconds){
  const arm=[sx+40*(1-turn)-10*torso-swing*4+dir*turn*4,sy+17+4*turn-reach*5-balance*.11-slope*.54],wrist=[hx-5,hy+30]
  const ex=wrist[0]-arm[0],ey=wrist[1]-arm[1]
  const flex=105**2-(ex*ex+ey*ey)*.25,slack=Math.sqrt((flex+Math.hypot(flex,970))*.5)
- const elbow=[lerp(Math.max(sx+30-torso*11,arm[0]+ex*.48+slack*(.71-.002*ex)),sx-dir*21-swing*46,turn),lerp(arm[1]+ey*.48+slack*(.57+.001*ex),sy+91-9*Math.cos(rhythm)**2,turn)]
+ const elbow=[lerp(Math.max(sx+30-torso*11,arm[0]+ex*.48+slack*(.71-.002*ex)),sx-dir*(j.carrying?1:21)-swing*(j.carrying?23:46),turn),lerp(arm[1]+ey*.48+slack*(.57+.001*ex),sy+91-9*Math.cos(rhythm)**2,turn)]
  // Fold the elbow down while reaching into the open duffel.
  elbow[0]=lerp(elbow[0],arm[0]+ex*.56+slack*.34,kneel)
  elbow[1]=lerp(elbow[1],arm[1]+ey*.56+slack*.75,kneel)
@@ -864,7 +870,7 @@ function figure(j,t,seconds){
   const a=point(j,clamp(t-.07)),b=point(j,clamp(t+.07))
   tilt=Math.sin(Math.PI*t)*(.21*Math.tanh((b[0]-a[0])/20)-.1*Math.tanh((b[1]-a[1])/25))
  }
- if(j.carrying)duffel(g,hx,hy+32,turn*(.11*Math.sin(rhythm-.74)+.04),0,charcoal)
+ if(j.carrying)duffel(g,hx,hy+32,turn*(.145*Math.cos(rhythm-.91)+.025),0,charcoal)
  g.save();g.translate(hx,hy);g.rotate(j.shake?Math.sin(t*pi*j.shake*2)*.32*Math.sin(pi*t):j.carrying?0:(.08+swing*.28+tilt)*clamp((630-hy)/95))
  if(j.held>=0)spray(g,charcoal,j.can)
  dot(g,-6,32,15,14,charcoal)
@@ -983,10 +989,10 @@ function place(){
  visible=room>=Math.max(180,h*.245)
  elapsed=timeNow()
  const dusk=document.body.classList.contains('dark')
- charcoal=visible?(dusk?'#c5ae98':'#e6e5e3'):(dusk?'#62656a':'#adaba5')
+ charcoal=visible?(dusk?'#b9b8b6':'#e6e5e3'):(dusk?'#46474a':'#adaba5')
  // Fade the complete silhouette together so overlapping limbs stay solid.
  stage.style.opacity=visible?'1':'.56'
- stage.style.mixBlendMode=dusk?'normal':'multiply'
+ stage.style.mixBlendMode=dusk&&!visible?'normal':'multiply'
  stage.style.display='block'
  if(!visible){
   stage.style.visibility=''
@@ -1008,7 +1014,9 @@ function place(){
  if(!painted)loadPigment()
  stage.style.visibility=''
  for(const g of [ink,plaster,supplies])g.canvas.style.display=''
- supplies.canvas.style.opacity=dusk?'.21':'.25'
+ wash=dusk?1.86:1; ink.canvas.style.filter=dusk?'brightness(.86)':'none'
+ ink.canvas.style.opacity=(guideFixed?paintOpacity:guideOpacity)*wash
+ supplies.canvas.style.opacity=dusk?'.48':'.25'
  run(performance.now())
 }
 new MutationObserver(place).observe(document.body,{attributes:true,attributeFilter:['class']})
