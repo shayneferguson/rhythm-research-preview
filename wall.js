@@ -672,28 +672,10 @@ for(const key in pattern)pattern[key]=new Path2D(pattern[key])
 function garment(a,b,kind,side){
  const g=actor,L=Math.hypot(b[0]-a[0],b[1]-a[1])
  g.save();g.translate(...a);g.rotate(Math.atan2(a[0]-b[0],b[1]-a[1]));g.scale(side,L/100)
- const jeans=kind==='thigh'||kind==='leg'
- const clothTone=jeans?(side<0?'#414447':'#575958'):(side<0?'#354045':'#47565c')
- g.fillStyle=clothTone;g.fill(pattern[kind])
- g.save();g.clip(pattern[kind])
- path(g,'M-36 -8 L-7 -4 Q-17 39 -10 61 L-3 68 -15 66 -5 77 -18 74 -9 104 -38 104Z',charcoal)
- path(g,'M8 3 L23 0 17 28 10 45 12 15Z M-8 83 L21 73 13 81Z',jeans?'#878275':'#819094')
- path(g,'M12 12 Q17 32 11 61 M-17 92 L13 89',jeans?'#a49a82':'#929690',2)
- if(kind==='cuff'||kind==='leg'){
-  path(g,'M-29 78 L29 82 31 99 -30 103Z',charcoal)
-  path(g,'M-26 83 L26 86',jeans?'#847e71':'#6b787a',4)
- }
- g.restore()
- g.strokeStyle=charcoal;g.lineWidth=3.2;g.stroke(pattern[kind])
+ g.fillStyle=charcoal;g.fill(pattern[kind])
  g.restore()
  const radius={thigh:33,leg:26,sleeve:23,cuff:20}[kind]
- // Carry the fabric over the joint with a broken crease.
- g.save();g.translate(...a);g.rotate(Math.atan2(a[0]-b[0],b[1]-a[1]))
- g.scale(side*radius/23,radius/23)
- path(g,'M-22 8 Q-28 -13 -12 -21 Q5 -29 20 -13 L23 3 19 20 -10 23Z',clothTone)
- path(g,'M-21 14 Q-26 -6 -16 -14 L-13 3 -2 10 -15 8 -9 19Z',charcoal)
- path(g,kind==='sleeve'?'M-13 -15 Q6 -24 17 -8 L10 -11 16 -3 Q8 -14 -13 -15Z':'M-14 1 L17 -7 8 -1 16 1 4 2 0 8Z',jeans?'#79796f':'#687b7e')
- g.restore()
+ dot(g,...a,radius,radius,charcoal)
 }
 // CMU Graphics Lab motion capture database, mocap.cs.cmu.edu.
 // 07_01 and 07_02, six heel-to-heel steps at 120 Hz. Median marker
@@ -882,8 +864,6 @@ function figure(j,t,seconds){
   garment(seat,knee,'thigh',side);garment(knee,foot,'leg',side)
   g.save();g.translate(fx,fy);g.rotate(angle)
   path(g,`M-19 -10 L19 -10 Q21 3 ${right-8} 5 Q${right+2} 6 ${right} 15 L${right+1} 19 Q${right-2} 23 7 22 L-5 20 -10 22 ${-left} 22 ${-left-1} 16 ${-left+1} 14 Q${-left} 6 -19 -10Z`,charcoal)
-  path(g,`M${-left+2} 14 Q-2 17 ${right-2} 13 L${right-1} 19 Q0 23 ${-left+1} 19Z`,'#e1cfad')
-  path(g,`M${toe*10} -4 l${toe*11} 2 M${toe*14} 2 l${toe*12} 2`,'#a19782',3)
   g.restore()
  }
  // The wrist trails the upper arm. The empty hand has a longer arc than the can.
@@ -892,7 +872,7 @@ function figure(j,t,seconds){
  const farShoulder=[sx-39*(1-turn)+swing*4+dir*turn*4,sy+18+3*turn+balance*.11+slope*.56]
  const farElbow=[lerp(sx-70+torso*14+rest,sx-dir*28,turn)-dir*turn*curveAt(gait.elbow,f+1,true)*.34,sy+94-30*squat-turn*12*Math.cos(rhythm)**2]
  garment(farShoulder,farElbow,'sleeve',-1);garment(farElbow,free,'cuff',-1)
- dot(g,free[0],free[1]+9,10,16,'#bc8767')
+ dot(g,free[0],free[1]+9,10,16,charcoal)
  // Shape the back and chest separately in the frame of the spine.
  // The shoulder blades round behind the neck, the waist draws in above the seat.
  g.save()
@@ -903,22 +883,14 @@ function figure(j,t,seconds){
  const backL=dir>0?profile:0,backR=dir<0?profile:0
  const lumbar=dir*profile*4-balance*.21
  const nape=dir*profile*18
- const denim=new Path2D(`M${nape-14} ${-18-7*backL}
+ path(g,`M${nape-14} ${-18-7*backL}
  C${-29+16*backL} ${-12+slope+4*backL} ${-55+9*backL} ${-5+slope+20*backL} ${-57-round} ${32+21*backL}
  C${-64-round} ${66+5*backL} ${-53+lumbar} 92 ${-57+lumbar} 109
  L-60 119 -57 124 Q-64 142 -61 153 L-65 ${169+swing*3} Q-39 175 -18 173
  L-15 176 Q14 173 42 174 L46 171 65 172 60 157 64 153 Q61 137 58 130
  L61 126 57 115
  C${54+lumbar} 92 ${64-round} ${66+5*backR} ${57-round} ${32+21*backR}
- C${55-9*backR} ${-5-slope+20*backR} ${29-16*backR} ${-12-slope+4*backR} ${nape+14} ${-18-7*backR}Z`)
- g.fillStyle='#3e5057';g.fill(denim);g.strokeStyle=charcoal;g.lineWidth=5;g.stroke(denim)
- g.clip(denim)
- path(g,'M-68 6 L-30 18 -39 71 -24 116 -33 97 -23 135 21 126 -47 153 -70 173Z M60 33 L38 72 47 116 30 146 75 151Z','#253036')
- path(g,'M-55 19 Q-6 36 49 21 L52 42 Q-18 62 -59 41Z','#617175')
- path(g,'M-54 43 Q-12 60 51 43 M-36 51 L-28 126 M35 49 L29 119 M-58 151 Q0 157 59 148','#21292e',5)
- path(g,'M-53 41 Q-10 56 50 41 M-29 56 L-22 100 M-54 159 L49 156','#9b9989',2.5)
- path(g,'M-23 137 L8 122 -5 135 35 132 -6 144Z M-24 65 L-17 59 -19 91Z','#657276')
- path(g,'M14 156 L42 155 42 167 15 168Z','#ad7851')
+ C${55-9*backR} ${-5-slope+20*backR} ${29-16*backR} ${-12-slope+4*backR} ${nape+14} ${-18-7*backR}Z`,charcoal)
  g.restore()
  // Let the neck angle change slightly later than the rib cage.
  const neckX=sx+dir*(glance*26+slump*5)+scan*9-look*4-nod*5+relaxed*8*Math.tanh(future/65)
@@ -929,8 +901,6 @@ function figure(j,t,seconds){
  const hood=glance
  path(g,`M${-42-4*hood} 21 Q${-40+8*hood} -5 ${-28+8*hood} -15
  L${-29+9*hood} -19 Q-20 -27 -10 -25 L10 -18 25 -13 32 -5 36 11 2 29Z`,charcoal)
- path(g,'M-37 0 Q-22 -23 9 -15 L30 4 8 26 Q-19 20 -37 0Z','#24282b')
- path(g,'M-33 1 Q-22 14 6 19 L-9 10 -23 5Z M-23 -14 Q-12 -20 12 -11 L3 -10Z','#626469')
  g.restore()
  g.save();g.translate(neckX,neckY-8)
  const v=glance
@@ -945,18 +915,7 @@ function figure(j,t,seconds){
  Q${21+13*v} ${24+11*v} ${15+8*v} ${24+14*v}
  L${14+7*v} ${23+16*v} Q${10+6*v} ${23+17*v} 5 ${26+5*v}
  L12 40Z`,charcoal)
- // The face turns out of the shadow of the cap in profile.
- path(g,'M-28 -11 Q-28 17 -12 21 L-5 16 -16 13Z','#656157')
  if(v>.01){
-  g.save();g.globalAlpha=v
-  path(g,'M-10 -16 L31 -15 30 0 41 11 32 14 21 10 9 13 -3 6Z','#ce946d')
-  path(g,'M9 -10 L30 -13 29 -2 24 -3 22 6 12 7Z','#e2b28a')
-  path(g,'M-6 1 Q5 16 15 12 L26 10 36 17 28 17 34 22 Q34 33 22 38 L18 35 14 38 -3 26 -11 12Z','#8b887c')
-  path(g,'M-2 12 L7 22 7 17 17 26 16 20 27 25 32 22 Q31 32 22 36 L10 31Z M13 13 Q24 7 34 16 L23 14Z','#d5cbb3')
-  path(g,'M-8 -7 L37 -2 38 5 34 11 23 10 19 1 -7 -3Z','#191e20')
-  path(g,'M23 1 L34 2 32 7 26 7Z','#7a8581')
-  dot(g,-7,1,6,8,'#ae7559')
-  g.restore()
   g.save();g.translate(29,-5);g.scale(v,1)
   path(g,'M0 -2 L12 -2 12 1 11 2 Q11 9 7 9 L-2 8Z',charcoal)
   g.restore()
@@ -967,10 +926,6 @@ function figure(j,t,seconds){
  Q-15 -60 -5 -60 L1 -59 Q18 -58 29 -41
  Q35 -31 35 -24 L37 -21 Q40 -14 37 -10
  Q10 -12 -12 -8Z`,charcoal)
- path(g,'M-35 -25 L-36 -32 Q-24 -58 -4 -57 Q21 -55 32 -26 Q-9 -26 -35 -17Z','#65574c')
- path(g,'M-36 -18 Q-4 -28 34 -21 L36 -12 Q1 -15 -35 -7Z','#99775a')
- path(g,'M-34 -28 Q-22 -38 2 -37 L-24 -31 -31 -26Z M-18 -42 Q-6 -55 8 -51 L-6 -49Z','#9e8668')
- path(g,'M-29 -17 L-27 -10 M-20 -19 L-18 -12 M-10 -21 L-9 -13 M0 -21 L1 -14 M10 -22 L11 -15 M21 -21 L22 -14','#544b40',2.5)
  g.restore()
  const arm=[sx+40*(1-turn)-10*torso-swing*4+dir*turn*4,sy+17+4*turn-reach*5-balance*.11-slope*.54],wrist=[hx-5,hy+30]
  const ex=wrist[0]-arm[0],ey=wrist[1]-arm[1]
@@ -997,14 +952,9 @@ function figure(j,t,seconds){
  }
  if(j.carrying)duffel(g,hx,hy+32,turn*(.145*Math.cos(rhythm-.91)+.025),0,charcoal)
  g.save();g.translate(hx,hy);g.rotate(j.shake?Math.sin(t*pi*j.shake*2)*.32*Math.sin(pi*t):j.carrying?0:(.08+swing*.28+tilt)*clamp((630-hy)/95))
- if(j.held>=0){
-  spray(g,charcoal,j.can)
-  g.fillStyle=['#b1462f','#c8c4b4','#343536','#eee1bc','#625346'][j.can]
-  g.fillRect(-8,12,16,42);g.fillStyle='#d6c9b0';g.fillRect(-6,6,12,5)
- }
- dot(g,-6,32,15,14,charcoal);dot(g,-5,31,13,11,'#c38b68')
+ if(j.held>=0)spray(g,charcoal,j.can)
+ dot(g,-6,32,15,14,charcoal)
  g.restore()
- // Mix paper into the opaque drawing so the painted wall never shows through him.
  if(visible)paperWash(g,offset-1024,-800,3072,2400)
  if(!j.carrying&&x<820){
   g.globalCompositeOperation='destination-out'
