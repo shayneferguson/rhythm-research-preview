@@ -21,14 +21,27 @@ function prepareWall(){
  supplies=sheet(true,96,544,400,176)
  groundBag=sheet(true,96,544,216,176)
  groundBag.canvas.style.zIndex="1"
- ink=sheet();ink.canvas.style.opacity=guideOpacity
+ ink=sheet()
  if(!actor)actor=sheet(true,0,0,1024,824)
  stage.append(actor.canvas)
  cover=sheet(false,108,556,384,156)
 }
-const pigments={guide:'#b8845e',tag:'#31291f',shine:'#ffffee'}
+const pigments={guide:'#66442e',tag:'#31291f',shine:'#ffffee'}
 function release(g){g.canvas.width=g.canvas.height=0}
-const guideOpacity=.19,paintOpacity=.45
+const guideOpacity=.32,paintOpacity=.45
+// Match the writer's charcoal and paper wash before the group fade.
+function matchDraft(){
+ const rgb=[36,38,42].map((c,i)=>Math.round(lerp(c,[255,253,248][i],paperFade)))
+ const tone='rgb('+rgb.join(',')+')'
+ if(pigments.guide===tone)return
+ pigments.guide=tone
+ // Re-tint existing strokes only when lighting changes.
+ ink.save()
+ ink.globalCompositeOperation='source-in'
+ ink.fillStyle=tone
+ ink.fillRect(0,0,W,H)
+ ink.restore()
+}
 let wash=1
 let guideFixed=false
 btn.style.cssText='position:absolute;inset:13% 1% 10%;min-height:44px;pointer-events:auto;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;outline-color:#815b41'
@@ -61,21 +74,89 @@ const letters=[
 ]
 const shapes=letters.map(d=>new Path2D(d))
 const hi=['M76 218L197 180L280 213','M359 233L456 197','M482 242Q559 137 622 210','M674 246L818 196','M866 174L951 129L953 149','M988 212L1072 178L1164 211','M1218 261Q1269 180 1310 208','M1383 229L1453 186','M1585 226Q1656 145 1700 226','M1728 216Q1832 137 1881 214','M1906 228Q2003 130 2076 214']
-// Research, single-line handstyle. The last sweep is the underline.
-const marks=[
-'M1800 652L1828 590M1799 604Q1870 565 1841 603Q1835 613 1812 619L1848 654',
-'M1841 634Q1883 611 1858 611Q1824 646 1866 637',
-'M1902 611Q1860 620 1886 625Q1908 631 1867 645',
-'M1899 633Q1931 614 1916 612Q1886 643 1926 634',
-'M1959 608Q1932 607 1923 637Q1932 645 1959 608L1945 638L1960 632',
-'M1975 606L1960 638Q1984 602 1995 610',
-'M2015 613Q2018 600 1998 616Q1975 645 2017 630',
-'M2044 579L2013 637Q2058 590 2043 626Q2030 643 2064 624',
-'M1841 668Q1954 645 2080 641']
+// Hand-traced centre lines in the supplied photograph. Each quadratic knot
+// carries the marker diameter so the can and ink follow the same pressure curve.
+const autograph=[
+ [63,370,14, 67,361,17, 73,403,25, 88,502,22, 118,638,7],
+ [5,462,8, 43,410,17, 129,365,17, 229,315,13, 137,466,23],
+ [78,493,28, 88,477,52, 189,464,45, 247,461,36, 291,459,23],
+ [207,260,15, 199,279,31, 198,391,26, 196,547,16, 195,608,8],
+ [289,236,13, 263,296,52, 268,421,39, 276,550,34, 308,693,26, 323,770,17, 345,790,7],
+ [319,526,8, 287,491,21, 299,451,24, 305,428,26, 356,434,25, 405,438,27, 402,491,29, 396,548,31, 335,503,32, 306,483,28, 300,457,17],
+ [409,412,17, 430,493,39, 411,553,18],
+ [383,391,20, 404,423,34, 455,503,31, 516,595,29, 531,637,22],
+ [502,239,10, 533,351,34, 537,478,34, 540,548,38, 533,660,43],
+ [639,470,23, 666,431,34, 621,454,36, 558,490,34, 547,536,33, 559,547,40, 676,512,31, 808,481,18, 738,574,27, 680,654,38, 614,636,34, 581,626,25, 567,592,12],
+ [326,308,9, 340,286,19, 397,290,22, 461,294,31, 563,384,41, 662,466,45, 748,457,38, 855,446,30, 894,383,15]
+]
+function signWall(){
+ for(const line of autograph){
+  const pts=[]
+  let p=line.slice(0,3)
+  const add=([x,y,d])=>pts.push([1943+x*.238,556+(y-230)*.238,d*.238])
+  add(p)
+  for(let i=3;i<line.length;i+=6){
+   const c=line.slice(i,i+3),q=line.slice(i+3,i+6)
+   const n=Math.ceil((Math.hypot(c[0]-p[0],c[1]-p[1])+Math.hypot(q[0]-c[0],q[1]-c[1]))/6)
+   for(let k=1;k<=n;k++){
+    const t=k/n,u=1-t
+    add(p.map((v,j)=>u*u*v+2*t*u*c[j]+t*t*q[j]))
+   }
+   p=q
+  }
+  stroke(pts,'tag',0,171,10)
+ }
+}
+function writeMark(j,a,b){
+ const steps=Math.max(1,Math.ceil((b-a)*j.length))
+ ink.save()
+ ink.fillStyle=pigments.tag
+ ink.beginPath()
+ for(let i=0;i<=steps;i++){
+  const [x,y,d]=point(j,lerp(a,b,i/steps))
+  ink.moveTo(x+d/2,y)
+  ink.arc(x,y,d/2,0,Math.PI*2)
+ }
+ ink.fill()
+ ink.restore()
+}
+// Flatten each M/L/Q/Z stroke once. Calling getPointAtLength for every
+// nozzle position repeatedly walks the entire curve during the first turn.
 function sample(d){
- const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d)
- const len=p.getTotalLength(),n=Math.ceil(len/7)
- return Array.from({length:n+1},(_,i)=>{let {x,y}=p.getPointAtLength(len*i/n);return [x,y]})
+ const tokens=d.match(/[MLQZ]|-?\d+(?:\.\d+)?/g)
+ let x=+tokens[1],y=+tokens[2],total=0
+ const points=[[x,y,0]]
+ function line(u,v){
+  const dist=Math.hypot(u-x,v-y)
+  if(dist>0)points.push([u,v,total+=dist])
+  x=u;y=v
+ }
+ function quad(cx,cy,u,v){
+  const dx=x-2*cx+u,dy=y-2*cy+v
+  if(dx*dx+dy*dy<.01){line(u,v);return}
+  const a=(x+cx)/2,b=(y+cy)/2,c=(cx+u)/2,e=(cy+v)/2
+  quad(a,b,(a+c)/2,(b+e)/2)
+  quad(c,e,u,v)
+ }
+ for(let i=3;i<tokens.length;){
+  const cmd=tokens[i++]
+  if(cmd==='Q')quad(+tokens[i++],+tokens[i++],+tokens[i++],+tokens[i++])
+  else if(cmd==='L')line(+tokens[i++],+tokens[i++])
+  else if(cmd==='Z')line(points[0][0],points[0][1])
+  else throw Error('Unknown wall path command '+cmd)
+ }
+ if(!total)return [[x,y]]
+ // Retain the original browser's sample count at the seven-unit boundary.
+ const p=document.createElementNS('http://www.w3.org/2000/svg','path')
+ p.setAttribute('d',d)
+ const count=Math.ceil(p.getTotalLength()/7),out=[]
+ for(let i=0,k=1;i<=count;i++){
+  const at=total*i/count
+  while(k<points.length-1&&points[k][2]<at)k++
+  const a=points[k-1],b=points[k],t=(at-a[2])/(b[2]-a[2])
+  out.push([lerp(a[0],b[0],t),lerp(a[1],b[1],t)])
+ }
+ return out
 }
 const routes=letters.map(d=>d.split(/ (?=M)/).map(sample))
 const jobs=[]
@@ -171,7 +252,7 @@ function stroke(points,type,width,speed,index){
   let j=i+1,lo=points[i][0],high=lo
   while(j<points.length){
    lo=Math.min(lo,points[j][0]);high=Math.max(high,points[j][0])
-   if(high-lo>182)break
+   if(high-lo>182&&type!=='tag')break
    j++
   }
   j=Math.max(i+1,j-1)
@@ -408,7 +489,7 @@ function build(){
  }
  unpack()
  phase='sketch'
- routes.forEach((parts,i)=>{parts.forEach(p=>stroke(p,'guide',5,400,i));if(i===3||i===7)wait(1.6)})
+ routes.forEach((parts,i)=>{parts.forEach(p=>stroke(p,'guide',10,400,i));if(i===3||i===7)wait(1.6)})
  wait(2);phase='fill';walk(1100);inspect(5.4,-1);change(1)
  // Local groups let him finish nearby bars without a whole-wall zigzag.
  for(const i of [0,1,2,4,3,5,6,7,10,9,8]){
@@ -431,7 +512,7 @@ function build(){
  phase='cuts';change(5)
  for(let i=0;i<=10;i++)stroke(sample(hi[i]),'shine',18,235,i)
  phase='signature';change(4);walk(1750)
- marks.forEach(d=>d.split('M').filter(Boolean).forEach(p=>stroke(sample('M'+p),'tag',9,205,10)))
+ signWall()
  phase='admire';wait(1.1);walk(1465);inspect(6.6,-1)
  pack()
  phase='leave';walk(frameEdge())
@@ -448,11 +529,13 @@ function texture(){
  supplies.canvas.style.zIndex='1'
 }
 let painted=false,paintIndex=0
+// Give input and rotation a chance to paint between pigment batches.
+const yieldPaint=()=>globalThis.scheduler?.yield?.()??new Promise(resolve=>setTimeout(resolve,0))
 async function loadPigment(){
  if(painted||loading)return
  loading=true
  img.src='silver.png'
- try{await img.decode()}catch{loading=false;return}
+ try{await img.decode();await yieldPaint()}catch{loading=false;return}
  paint=sheet(false);base=sheet(false);dark=sheet(false)
  mask=sheet(false,0,0,256,256)
  // Use the approved raster as the pigment surface, untransformed under the stroke masks.
@@ -463,18 +546,22 @@ async function loadPigment(){
  paint.drawImage(img,0,0,W,H)
  paint.restore()
  // Matte out the warm paper in the overspray. Preserve the neutral silver inside.
+ await yieldPaint()
  const pix=paint.getImageData(0,0,1086,362),data=pix.data
  for(let i=0;i<data.length;i+=4){
+  if(i&&!(i%131072))await yieldPaint()
   const r=data[i],g=data[i+1],b=data[i+2]
   const umber=clamp((r-g-12)/22)
   const haze=clamp((r-145)/65)
   data[i+3]*=1-umber*haze
  }
  // Keep the original overspray and drips on a separate can pass.
+ await yieldPaint()
  rust=sheet(false)
  rust.drawImage(img,0,0,W,H)
  const red=rust.getImageData(0,0,1086,362),rgba=red.data
  for(let i=0;i<rgba.length;i+=4){
+  if(i&&!(i%131072))await yieldPaint()
   const amount=clamp((rgba[i]-rgba[i+1]-33)/15)
   rgba[i+3]*=amount
   rgba[i]=Math.min(183,rgba[i]*1.09)
@@ -486,8 +573,10 @@ async function loadPigment(){
  paint.putImageData(pix,0,0)
  // Extract deep values for the second can. Keep the grain on the silver
  // without printing the contour or the extrusion through the first coat.
+ await yieldPaint()
  const coat=base.createImageData(1086,362),silver=coat.data
  for(let i=0;i<data.length;i+=4){
+  if(i&&!(i%131072))await yieldPaint()
   const l=.3*data[i]+.6*data[i+1]+.1*data[i+2]
   const a=clamp((l-120)/48)
   const v=164+((i/4*16807)%31-15)*.48
@@ -565,14 +654,16 @@ function point(j,t){
 }
 function deposit(j,a,b){
  if(!j.pts||b<=a)return
- // Fade the draft as a single layer, so overlaps and slow strokes stay faint.
- // At the first fill, preserve that opacity in the pixels under the new paint.
+ if(j.type==='tag')return writeMark(j,a,b)
+ // Restore the original underpainting beneath the silver pass.
  if(!guideFixed&&j.type!=='guide'){
   ink.save()
-  ink.globalCompositeOperation='destination-in'
+  ink.globalCompositeOperation='source-in'
+  ink.fillStyle='#66442e'
   ink.globalAlpha=guideOpacity/paintOpacity
   ink.fillRect(0,0,W,H)
   ink.restore()
+  ink.canvas.style.filter=wash>1?'brightness(.86)':'none'
   ink.canvas.style.opacity=paintOpacity*wash
   guideFixed=true
  }
@@ -613,7 +704,7 @@ function bend(a,b,len,side){
  const q=len*len-d*d/4,h=Math.sqrt(80+.5*(q+Math.hypot(q,210)))*side/d
  return [(a[0]+b[0])/2-y*h,(a[1]+b[1])/2+x*h]
 }
-let paperFade=.657,charcoal='#e6e5e3'
+let paperFade=.736,charcoal='#e6e5e3'
 function cloth(a,b,r,t){
  const g=actor,d=Math.hypot(b[0]-a[0],b[1]-a[1])
  g.save();g.translate(...a);g.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]))
@@ -946,7 +1037,7 @@ function figure(j,t,seconds){
  garment(arm,elbow,'sleeve',1);garment(elbow,wrist,'cuff',1)
  // Roll the can at the wrist into the direction of each sweep.
  let tilt=0
- if(j.type==='silver'||j.type==='shade'||j.type==='edge'||j.type==='red'){
+ if(j.type==='tag'||j.type==='silver'||j.type==='shade'||j.type==='edge'||j.type==='red'){
   const a=point(j,clamp(t-.07)),b=point(j,clamp(t+.07))
   tilt=Math.sin(Math.PI*t)*(.21*Math.tanh((b[0]-a[0])/20)-.1*Math.tanh((b[1]-a[1])/25))
  }
@@ -1017,6 +1108,7 @@ function discard(phase){
 function advance(time){
  // The sketch uses ink alone. Wait for the texture only at the first
  // coloured stroke, without blocking the figure or rewinding the clock.
+ const deadline=performance.now()+6
  while(paintIndex<jobs.length){
   const j=jobs[paintIndex],t=clamp((time-j.start)/j.dt)
   if(!painted&&j.type&&j.type!=='guide')break
@@ -1024,18 +1116,20 @@ function advance(time){
   if(t<1){previous=t;break}
   if(jobs[paintIndex+1]?.phase!==j.phase)discard(j.phase)
   previous=0;paintIndex++
+  // Bound replay after time away. Keep the writer on the real clock.
+  if(paintIndex<jobs.length&&performance.now()>=deadline)break
  }
  while(idx<jobs.length){
   const j=jobs[idx],t=clamp((time-j.start)/j.dt)
   if(t<1){
    figure(j,t,time);if(stage.dataset.phase!==j.phase)stage.dataset.phase=j.phase
-   if(painted&&(j.phase==='admire'||j.phase==='pack'||j.phase==='leave'))btn.hidden=false
+   if(painted&&paintIndex>=idx&&(j.phase==='admire'||j.phase==='pack'||j.phase==='leave'))btn.hidden=false
    return
   }
   idx++
  }
  drawKit(jobs.at(-1),end)
- if(!painted){actor.clearRect(offset,0,W,H+100);return}
+ if(!painted||paintIndex<jobs.length){actor.clearRect(offset,0,W,H+100);return}
  release(actor);release(cover);jobs.length=0;stage.dataset.phase='done';btn.hidden=false;done=true
 }
 function run(now){
@@ -1047,7 +1141,7 @@ function run(now){
  if(!visible){portrait();return}
  if(!ready)return
  advance(reduce.matches?end+1:elapsed)
- if(!done&&idx<jobs.length)handle=requestAnimationFrame(run)
+ if(!done&&(idx<jobs.length||painted))handle=requestAnimationFrame(run)
 }
 const streetFrame=document.getElementById('street')
 let frameWidth=0,frameHeight=0,settleTimer=0
@@ -1073,22 +1167,34 @@ function place(){
  const dusk=document.body.classList.contains('dark')
  charcoal='#24262a'
  // Fade the finished drawing as a single layer, preserving opaque joints.
- stage.style.opacity=visible?'1':(dusk?'.441':'.336')
- const fade=dusk?.517:.657
+ // Fade the wall, writer and kit together so the paint stays behind the figure.
+ // Ease into a fainter wash on wide displays. Preserve the portrait entrance.
+ const distance=clamp((w-900)/420)
+ const depth=lerp(dusk?.46:.51,dusk?.29:.355,distance)
+ stage.style.opacity=visible?String(depth):(dusk?'.34':'.259')
+ const fade=dusk?.628:.736
  if(fade!==paperFade)cachedKit=-1
  paperFade=fade
  stage.style.mixBlendMode=dusk&&!visible?'normal':'multiply'
  stage.style.display='block'
  if(!visible){
+  stage.style.clipPath='none'
   stage.style.visibility=''
   if(done){stage.style.display='none';return}
   if(ready)for(const g of [ink,plaster,supplies,groundBag])g.canvas.style.display='none'
   fitPortrait()
   run(performance.now());return
  }
- const width=Math.min(.58*h,room*.91)
+ // Keep the mural close to the news box as the screen widens.
+ const span=Math.min(.58*h,room*.91)
+ const width=span*.75
  stage.style.width=width+'px';stage.style.height=width/3+'px'
- stage.style.left=(w/2+h*.32+(room-width)*.44)+'px'
+ // Occlude the whole scene at the box edge, even after the entrance.
+ const inset=width*.048
+ stage.style.left=(w/2+233*h/800-inset)+'px'
+ const edge=[[222,260],[224,460],[225,485],[226,506],[227,523],[229,566],[233,636],[235,663]]
+ const profile=edge.map(([x,y])=>(inset+(x-233)*h/800)+'px '+(width*ground/W+(y-628.8)*h/800)+'px')
+ stage.style.clipPath='polygon('+profile.join(',')+',100vw 150%,100vw -100vh)'
  stage.style.top=(h*.786-width*ground/W)+'px'
  boxCoords()
  if(!ready){
@@ -1099,8 +1205,10 @@ function place(){
  if(!painted)loadPigment()
  stage.style.visibility=''
  for(const g of [ink,plaster,supplies,groundBag])g.canvas.style.display=''
- wash=dusk?1.86:1; ink.canvas.style.filter=dusk?'brightness(.86)':'none'
- ink.canvas.style.opacity=(guideFixed?paintOpacity:guideOpacity)*wash
+ wash=dusk?1.86:1
+ if(!guideFixed)matchDraft()
+ ink.canvas.style.filter=guideFixed&&dusk?'brightness(.86)':'none'
+ ink.canvas.style.opacity=guideFixed?paintOpacity*wash:1
  supplies.canvas.style.opacity=dusk?'.48':'.25'
  run(performance.now())
 }
