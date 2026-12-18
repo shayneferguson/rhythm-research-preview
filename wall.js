@@ -15,10 +15,12 @@ function sheet(show=true,x=0,y=0,w=W,h=H){
  if(show)stage.append(c)
  const g=c.getContext('2d');g.setTransform(.5,0,0,.5,-x/2,-y/2);g.lineJoin=g.lineCap='round';return g
 }
-let actor,plaster,supplies,ink,paint,base,dark,rust,mask,cover
+let actor,plaster,supplies,groundBag,ink,paint,base,dark,rust,mask,cover
 function prepareWall(){
  plaster=sheet(true,0,496,W,228)
  supplies=sheet(true,96,544,400,176)
+ groundBag=sheet(true,96,544,216,176)
+ groundBag.canvas.style.zIndex="1"
  ink=sheet();ink.canvas.style.opacity=guideOpacity
  if(!actor)actor=sheet(true,0,0,1024,824)
  stage.append(actor.canvas)
@@ -520,17 +522,24 @@ function spray(g,c,k){
 // The washes are translucent, but the foreground props must occlude
 // the writer. Cache just the solid footprints, excluding ground shadows.
 let cachedKit=-1
+// Both bag poses share the writer's wash. Only the cans and shadows fade separately.
+function paperWash(g,x,y,w,h){
+ g.save();g.globalCompositeOperation='source-atop';g.globalAlpha=paperFade
+ g.fillStyle='#fffdf8';g.fillRect(x,y,w,h);g.restore()
+}
 function drawKit(j,seconds){
  const opening=ease((seconds-openAt)/.74)-ease((seconds-closeAt)/.76)
  const key=j.carrying?-2:j.floorSet
  if(key===cachedKit&&(opening===1||j.carrying))return
  cachedKit=opening===1||j.carrying?key:-1
+ groundBag.clearRect(0,0,W,H)
  supplies.clearRect(0,0,W,H)
  cover.clearRect(108,556,384,156)
  if(j.carrying)return
  dot(supplies,bagX,ground,98,8,'#71553829')
- duffel(cover,bagX,ground-136,0,opening,'#000')
- duffel(supplies,bagX,ground-136,0,opening,'#796d5e')
+ // The opaque bag covers the writer. Mask only the translucent cans.
+ duffel(groundBag,bagX,ground-136,0,opening,charcoal)
+ paperWash(groundBag,96,544,216,176)
  for(let i=0;i<slots.length;i++)if(key&(1<<i)){
   const x=slots[i]
   dot(supplies,x,ground,19,4,'#71553840')
@@ -996,10 +1005,7 @@ function figure(j,t,seconds){
  dot(g,-6,32,15,14,charcoal);dot(g,-5,31,13,11,'#c38b68')
  g.restore()
  // Mix paper into the opaque drawing so the painted wall never shows through him.
- if(visible){
-  g.save();g.globalCompositeOperation='source-atop';g.globalAlpha=paperFade
-  g.fillStyle='#fffdf8';g.fillRect(offset-1024,-800,3072,2400);g.restore()
- }
+ if(visible)paperWash(g,offset-1024,-800,3072,2400)
  if(!j.carrying&&x<820){
   g.globalCompositeOperation='destination-out'
   g.drawImage(cover.canvas,108,556,384,156)
@@ -1118,13 +1124,15 @@ function place(){
  charcoal='#24262a'
  // Fade the finished drawing as a single layer, preserving opaque joints.
  stage.style.opacity=visible?'1':(dusk?'.63':'.48')
- paperFade=dusk?.31:.51
+ const fade=dusk?.31:.51
+ if(fade!==paperFade)cachedKit=-1
+ paperFade=fade
  stage.style.mixBlendMode=dusk&&!visible?'normal':'multiply'
  stage.style.display='block'
  if(!visible){
   stage.style.visibility=''
   if(done){stage.style.display='none';return}
-  if(ready)for(const g of [ink,plaster,supplies])g.canvas.style.display='none'
+  if(ready)for(const g of [ink,plaster,supplies,groundBag])g.canvas.style.display='none'
   fitPortrait()
   run(performance.now());return
  }
@@ -1140,7 +1148,7 @@ function place(){
  }
  if(!painted)loadPigment()
  stage.style.visibility=''
- for(const g of [ink,plaster,supplies])g.canvas.style.display=''
+ for(const g of [ink,plaster,supplies,groundBag])g.canvas.style.display=''
  wash=dusk?1.86:1; ink.canvas.style.filter=dusk?'brightness(.86)':'none'
  ink.canvas.style.opacity=(guideFixed?paintOpacity:guideOpacity)*wash
  supplies.canvas.style.opacity=dusk?'.48':'.25'
