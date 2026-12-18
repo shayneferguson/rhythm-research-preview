@@ -613,7 +613,7 @@ function bend(a,b,len,side){
  const q=len*len-d*d/4,h=Math.sqrt(80+.5*(q+Math.hypot(q,210)))*side/d
  return [(a[0]+b[0])/2-y*h,(a[1]+b[1])/2+x*h]
 }
-let paperFade=.51,charcoal='#e6e5e3'
+let paperFade=.657,charcoal='#e6e5e3'
 function cloth(a,b,r,t){
  const g=actor,d=Math.hypot(b[0]-a[0],b[1]-a[1])
  g.save();g.translate(...a);g.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]))
@@ -1073,8 +1073,8 @@ function place(){
  const dusk=document.body.classList.contains('dark')
  charcoal='#24262a'
  // Fade the finished drawing as a single layer, preserving opaque joints.
- stage.style.opacity=visible?'1':(dusk?'.63':'.48')
- const fade=dusk?.31:.51
+ stage.style.opacity=visible?'1':(dusk?'.441':'.336')
+ const fade=dusk?.517:.657
  if(fade!==paperFade)cachedKit=-1
  paperFade=fade
  stage.style.mixBlendMode=dusk&&!visible?'normal':'multiply'
