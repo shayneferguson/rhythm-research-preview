@@ -143,6 +143,7 @@ function connectCorner(){
   window.applyVisitorTrim=()=>{trim.gain.value=trims[current-5]??1}
   window.applyVisitorTrim()
   musicGain=gain
+  ctx.addEventListener('statechange',recoverBed)
  }
  wakeMixer()
 }
@@ -582,7 +583,55 @@ bind('phone',()=>{
  pickUpLine()
 })
 for(const ev of ['pointerdown','touchend','keydown'])document.addEventListener(ev,wakeMixer,true)
-audio.addEventListener('play',wakeMixer)
+// Treat the tapes and Lab as long-form playback. Leave FX on their usual lifecycle.
+function activeDeck(){
+ return (location.hash==='#studio' && document.querySelector('#room028 audio')) || audio
+}
+function requestPlayback(){
+ try{
+  const session=navigator.audioSession
+  if(session && session.type!=='playback')session.type='playback'
+ }catch{}
+}
+let lastRecovery=-Infinity
+function recoverBed(){
+ if(!ctx || audio.paused || audio.ended || ctx.state==='closed')return
+ requestPlayback()
+ if(ctx.state==='suspended' && performance.now()-lastRecovery>1000){
+  lastRecovery=performance.now()
+  wakeMixer()
+ }
+}
+function syncDeck(event){
+ const deck=event.target
+ if(deck!==audio && !deck.matches?.('#room028 audio'))return
+ const running=!deck.paused&&!deck.ended
+ if(!running && deck!==activeDeck())return
+ if(running){
+  requestPlayback()
+  if(deck===audio)wakeMixer()
+ }
+ try{
+  if(navigator.mediaSession)navigator.mediaSession.playbackState=running?'playing':'paused'
+ }catch{}
+}
+for(const name of ['play','playing','pause','ended'])document.addEventListener(name,syncDeck,true)
+if(navigator.mediaSession){
+ for(const [name,handle] of Object.entries({
+  play:()=>{
+   const deck=activeDeck()
+   if(!deck.src)return
+   requestPlayback()
+   if(deck===audio)wakeMixer()
+   deck.play().catch(()=>{})
+  },
+  pause:()=>activeDeck().pause()
+ })){
+  try{navigator.mediaSession.setActionHandler(name,handle)}catch{}
+ }
+}
+window.addEventListener('pageshow',recoverBed)
+document.addEventListener('visibilitychange',recoverBed)
 window.addEventListener('pagehide',()=>{boothBell.stop();endWire(true)})
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){boothBell.stop();endWire(true)}
