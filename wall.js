@@ -470,18 +470,21 @@ function pack(){
  cue(.39,pos,[pos+58,399])
 }
 function frameEdge(){
+ // Allow the exit to clear the wider view even if the walk began in portrait.
+ if(glimpse)return W*Math.max(1,(.5*frameHeight/frameWidth-.29)/.435)+360
  const rect=stage.getBoundingClientRect()
  return Math.max(W, W*(frameWidth-rect.left)/rect.width)+205
 }
-let fromBox,boxScale,boxAspect=1
-function boxCoords(){
- boxAspect=1
+let fromBox,boxScale,boxAspect=1,paintEdge=Infinity
+function boxCoords(portraitMatrix){
+ boxAspect=portraitMatrix?portraitMatrix.d/portraitMatrix.a:1
  const rect=stage.getBoundingClientRect()
- boxScale=frameHeight/800*W/rect.width
- fromBox=(frameWidth*.5-rect.left)*W/rect.width
+ paintEdge=portraitMatrix?(frameWidth-rect.left)*W/rect.width:Infinity
+ boxScale=(portraitMatrix?portraitMatrix.a:frameHeight/800)*W/rect.width
+ const center=portraitMatrix?portraitMatrix.e+266.6665*portraitMatrix.a:frameWidth*.5
+ fromBox=(center-rect.left)*W/rect.width
 }
 function build(){
- boxCoords()
  // Reuse the portrait footsteps, including their exact timing and swing.
  if(!jobs.length){
   pos=fromBox+184*boxScale;hand=[pos+58,399]
@@ -806,6 +809,9 @@ function figure(j,t,seconds){
  const g=actor
  if(visible)drawKit(j,seconds)
  g.clearRect(offset,0,W,H+100)
+ // Keep the kit and stroke clock live,
+ // but skip body drawing while the whole stride is beyond the edge.
+ if(glimpse&&Math.min(j.pos,j.x)>paintEdge+520)return
  const [look,torso,nod]=j.inspect?response(j,seconds):[0,0,0]
  const N=j.steps||0,dir=j.inspect||j.x<j.pos?-1:1,travel=Math.abs(j.x-j.pos)
  const pi=Math.PI,local=N&&j.local
@@ -1053,7 +1059,7 @@ function figure(j,t,seconds){
  }
  g.restore()
 }
-let visible=false,ready=false,elapsed=0,idx=0,previous=0,last=0,handle=0,done=false
+let glimpse=false,visible=false,ready=false,elapsed=0,idx=0,previous=0,last=0,handle=0,done=false
 // One clock across portrait, landscape and app switches. No offscreen painting.
 const awayKey='rr.wall.away.72'
 let leaving=false,epoch=0,loading=false,portraitEnd=0
@@ -1135,7 +1141,7 @@ function advance(time){
 function run(now){
  handle=0
  if(document.hidden||done||!epoch)return
- if(last&&now-last<15){handle=requestAnimationFrame(run);return}
+ if(last&&now-last<(glimpse?31:15)){handle=requestAnimationFrame(run);return}
  last=now
  elapsed=timeNow()
  if(!visible){portrait();return}
@@ -1162,13 +1168,11 @@ function place(){
  const {width:w,height:h}=streetFrame.getBoundingClientRect()
  frameWidth=w;frameHeight=h
  const room=w*.5-.32*h
- const returned=ready&&w<=h
- const mode=returned?'yes':'no'
- if(returned||streetFrame.dataset.wallReturn!==mode){
-  streetFrame.dataset.wallReturn=mode
-  window.fit028()
- }
- visible=returned||room>=Math.max(180,h*.245)
+ // Portrait always looks at the same narrow strip beside the news box.
+ glimpse=w<=h
+ // Reproject the existing wall onto the current street without switching layouts.
+ if(glimpse)window.fit028()
+ visible=glimpse||room>=Math.max(180,h*.245)
  elapsed=timeNow()
  const dusk=document.body.classList.contains('dark')
  charcoal='#24262a'
@@ -1183,8 +1187,8 @@ function place(){
  paperFade=fade
  stage.style.mixBlendMode=dusk&&!visible?'normal':'multiply'
  stage.style.display='block'
- btn.style.top=returned?'-6px':'13%'
- btn.style.bottom=returned?'auto':'10%'
+ btn.style.top=glimpse?'-6px':'13%'
+ btn.style.bottom=glimpse?'auto':'10%'
  if(!visible){
   stage.style.clipPath='none'
   stage.style.visibility=''
@@ -1195,17 +1199,16 @@ function place(){
  }
  // Keep the mural close to the news box as the screen widens.
  const m=document.getElementById('art028').getScreenCTM()
- const span=returned?270*m.a:Math.min(.58*h,room*.91)
- const width=span*.75
+ const width=glimpse?320*m.a:Math.min(.58*h,room*.91)*.75
  stage.style.width=width+'px';stage.style.height=width/3+'px'
  // Occlude the whole scene at the box edge, even after the entrance.
  const inset=width*.048
- stage.style.left=(returned?m.e+499.667*m.a-inset:w/2+233*h/800-inset)+'px'
+ stage.style.left=(glimpse?m.e+499.667*m.a-inset:w/2+233*h/800-inset)+'px'
  const edge=[[222,260],[224,460],[225,485],[226,506],[227,523],[229,566],[233,636],[235,663]]
- const profile=edge.map(([x,y])=>(inset+(x-233)*(returned?m.a:h/800))+'px '+(width*ground/W+(y-628.8)*(returned?m.d:h/800))+'px')
+ const profile=edge.map(([x,y])=>(inset+(x-233)*(glimpse?m.a:h/800))+'px '+(width*ground/W+(y-628.8)*(glimpse?m.d:h/800))+'px')
  stage.style.clipPath='polygon('+profile.join(',')+',100vw 150%,100vw -100vh)'
- stage.style.top=((returned?m.f+m.d*628.8:h*.786)-width*ground/W)+'px'
- boxCoords()
+ stage.style.top=((glimpse?m.f+m.d*628.8:h*.786)-width*ground/W)+'px'
+ boxCoords(glimpse?m:null)
  if(!ready){
   prepareWall();texture();build()
   stage.dataset.duration=end.toFixed(2)
