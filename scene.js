@@ -414,7 +414,46 @@ const glyphs={
  7:'M0 0H6L1 16',8:'M3 8Q0 8 0 4T3 0T6 4T3 8Q0 8 0 12T3 16T6 12T3 8',9:'M1 16L5 9Q6 7 6 3Q6 0 3 0T0 3V6Q0 9 5 8',
  ':':'M0 5V6M0 13V14','/':'M0 16L6 0'
 }
-glyphs[0]=glyphs.O
+glyphs[0]=glyphs.O;
+// Sign faces share the hand-drawn alphabet of the original player.
+{
+ const signs = [
+  ['UPTOWN','matrix(1 .276 -.066 1 86 74)',204,46,145,30,'#ebd5b8',['#333534','#393934','#333430','#343631']],
+  ['MIDTOWN','matrix(1 -.047 .025 1 172 206)',186,47,151,33,'#2c2c26',['#eac18a','#f1cf9d','#f0c78f','#e8b16b']],
+  ['DOWNTOWN','matrix(1 -.105 .04 1 142 328)',213,44,177,31,'#2a2925',['#edd4b0','#e7c9a5','#edd2b0','#efd5b2']]
+ ]
+ let seed=281
+ const rand=()=> (seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296
+ const enamel=signs.map(([name,m,w,h,width,height,ink,colors],i)=>{
+  const id='enamel'+i
+  const stops=colors.map((c,j)=>'<stop offset="'+j/3+'" stop-color="'+c+'"/>').join('')
+  const wear=['#382b20','#915221','#fff5da','#5a3c29','#f8e6c9'].map((color,j)=>{
+   let d=''
+   for(let k=0;k<100;k++){
+    const x=(rand()*w).toFixed(1),y=(rand()*h).toFixed(1),r=(.16+rand()**5*1.59).toFixed(1)
+    d+='M'+x+' '+y+'l'+r+' -.3 .3 '+r+'h-'+r+'Z'
+   }
+   return '<path fill="'+color+'" opacity="'+[.30,.39,.32,.22,.24][j]+'" d="'+d+'"/>'
+  }).join('')
+  let x=0
+  const letters=Array.from(name,c=>{
+   const p='<path transform="translate('+x+' '+(rand()*.35-.18)+')" d="'+glyphs[c]+'"/>'
+   x+=({M:13.6,W:15.6,I:5.6}[c]||11.6)
+   return p
+  }).join('')
+  const face=[
+   'M0 2L13 1 25 2 36 0 104 0 111 4 119 2 129 1 193 1 202 3 203 36 199 44 123 45 114 43 110 46 28 46 2 44Z',
+   'M1 1L35 0 60 1 68 3 74 1 117 2 163 0 185 1 184 40 178 44 132 46 44 45 30 44 3 47 0 36Z',
+   'M1 1L58 0 70 2 136 0 180 1 211 1 213 16 211 41 175 43 135 42 71 44 62 42 4 43 0 37Z'
+  ][i]
+  return '<g transform="'+m+'"><defs><linearGradient id="'+id+'">'+stops+'</linearGradient></defs>'+
+   '<path fill="url(#'+id+')" d="'+face+'"/>'+
+   '<g transform="translate('+((w-width)/2)+' '+((h-height)/2)+') scale('+width/(x-5.6)+' '+height/16+')" fill="none" stroke="'+ink+'" stroke-width="2.75" stroke-linejoin="round" stroke-linecap="square">'+letters+'</g>'+
+   wear+'<path d="M12 6l8 -1m-8 31 12 -2m118 -30 17 1m-5 34 7 -1m-111 -22 6 -3" fill="none" stroke="#655137" stroke-width=".65" opacity=".4"/></g>'
+ }).join('')
+ el('wash028').insertAdjacentHTML('afterend','<g id="districts" aria-hidden="true" transform="scale(.52083333) translate(260 440)">'+enamel+'</g>')
+}
+
 function paint(id,str,cx,y,h,limit){
  const node=el(id)
  if(node.dataset.ink===str)return
@@ -453,7 +492,7 @@ function hot(id,x,y,w,h,a,label,angle=0){
 hot('sky028',-200,-400,940,1700,null,'Street ambience').setAttribute('class','aim')
 for(let i=0;i<3;i++)hot('go'+i,270,23+i*52,102,52,i,'Play mix')
 hot('stop028',122,114,110,101,'toggle','Play or pause')
-hot('after028',159,246,148,52,0,'After Dark',14)
+hot('after028',159,246,148,52,2,'Uptown',14)
 const profile=document.createElementNS(ns,'a')
 profile.id='mast028'
 profile.setAttribute('href','#studio')
@@ -464,8 +503,8 @@ const mastFace=document.createElementNS(ns,'path')
 mastFace.setAttribute('d','M195 226L289 199L295 202L296 246L199 268L195 264Z')
 profile.append(mastFace)
 target.append(profile)
-hot('gold028',208,327,147,52,1,'Golden Hour',-3)
-hot('open028',183,388,151,54,2,'Open Frequency',-6)
+hot('gold028',208,327,147,52,1,'Midtown',-3)
+hot('open028',183,388,151,54,0,'Downtown',-6)
 hot('lovebirds',48,48,92,65,3,'Lovebirds')
 hot('shoes',454,161,79,113,null,'Sneakers under the Chandelier')
 hot('flyer',222,459,83,94,null,'028 flyer — Play Night Bus')
