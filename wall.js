@@ -48,7 +48,7 @@ btn.style.cssText='position:absolute;inset:13% 1% 10%;min-height:44px;pointer-ev
 btn.hidden=true;btn.ariaLabel='Play the finished RESEARCH028 piece'
 btn.onclick=()=>{if(current===11)tap('toggle');else catchTrack(11)}
 stage.append(btn)
-function label(){btn.setAttribute('aria-pressed',String(current===11&&!audio.paused));btn.ariaLabel=current===11&&!audio.paused?'Pause Rhymes in the Margin':'Play Rhymes in the Margin'}
+function label(){btn.setAttribute('aria-pressed',String(current===11&&!audio.paused));btn.ariaLabel=current===11&&!audio.paused?'Pause Window Writing':'Play Window Writing'}
 for(const e of ['play','pause','emptied'])audio.addEventListener(e,label)
 const img=new Image(),clamp=t=>Math.min(1,Math.max(0,t)),ease=t=>clamp(t)**2*(3-2*clamp(t)),lerp=(a,b,t)=>a+(b-a)*t
 let seed=28
@@ -1162,7 +1162,13 @@ function place(){
  const {width:w,height:h}=streetFrame.getBoundingClientRect()
  frameWidth=w;frameHeight=h
  const room=w*.5-.32*h
- visible=room>=Math.max(180,h*.245)
+ const returned=ready&&w<=h
+ const mode=returned?'yes':'no'
+ if(returned||streetFrame.dataset.wallReturn!==mode){
+  streetFrame.dataset.wallReturn=mode
+  window.fit028()
+ }
+ visible=returned||room>=Math.max(180,h*.245)
  elapsed=timeNow()
  const dusk=document.body.classList.contains('dark')
  charcoal='#24262a'
@@ -1177,6 +1183,8 @@ function place(){
  paperFade=fade
  stage.style.mixBlendMode=dusk&&!visible?'normal':'multiply'
  stage.style.display='block'
+ btn.style.top=returned?'-6px':'13%'
+ btn.style.bottom=returned?'auto':'10%'
  if(!visible){
   stage.style.clipPath='none'
   stage.style.visibility=''
@@ -1186,16 +1194,17 @@ function place(){
   run(performance.now());return
  }
  // Keep the mural close to the news box as the screen widens.
- const span=Math.min(.58*h,room*.91)
+ const m=document.getElementById('art028').getScreenCTM()
+ const span=returned?270*m.a:Math.min(.58*h,room*.91)
  const width=span*.75
  stage.style.width=width+'px';stage.style.height=width/3+'px'
  // Occlude the whole scene at the box edge, even after the entrance.
  const inset=width*.048
- stage.style.left=(w/2+233*h/800-inset)+'px'
+ stage.style.left=(returned?m.e+499.667*m.a-inset:w/2+233*h/800-inset)+'px'
  const edge=[[222,260],[224,460],[225,485],[226,506],[227,523],[229,566],[233,636],[235,663]]
- const profile=edge.map(([x,y])=>(inset+(x-233)*h/800)+'px '+(width*ground/W+(y-628.8)*h/800)+'px')
+ const profile=edge.map(([x,y])=>(inset+(x-233)*(returned?m.a:h/800))+'px '+(width*ground/W+(y-628.8)*(returned?m.d:h/800))+'px')
  stage.style.clipPath='polygon('+profile.join(',')+',100vw 150%,100vw -100vh)'
- stage.style.top=(h*.786-width*ground/W)+'px'
+ stage.style.top=((returned?m.f+m.d*628.8:h*.786)-width*ground/W)+'px'
  boxCoords()
  if(!ready){
   prepareWall();texture();build()

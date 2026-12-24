@@ -15,11 +15,9 @@ const variant=new URLSearchParams(location.search).get('time')
 const hour=new Date().getHours()
 palette(variant==='night'||(variant!=='day'&&(hour<6||hour>=19)))
 const programs={
- '033':['Side B',[[0,7],[2,3],[1,3],[0,10]]],
- '028':['Night bus',[[1,6],[2,2],[0,4],[2,8]]],
- '808':['On the dial',[[2,0],[0,6],[1,2],[2,9]]],
- '000':['Operator',[[0,7]]],
- 'kicks':['Sneakers under the Chandelier',[[2,3]]]
+ '033':['Side B',[[13,0],[14,0],[15,0],[16,0]]],
+ '028':['Night Bus',[[17,0],[18,0],[19,0],[20,0]]],
+ 'kicks':['Platform Shoes',[[12,0]]]
 }
 function clearQueue(){
  queue=null;code='';document.body.classList.remove('secret')

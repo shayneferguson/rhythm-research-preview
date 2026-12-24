@@ -22,12 +22,12 @@
   const trip=visit={running:!audio.paused&&!audio.ended,metadata:navigator.mediaSession?.metadata}
   endWire(true)
   audio.pause()
-  if(!lab.src||lab.error)lab.src='lab.mp3'
+  if(!lab.src||lab.error)lab.src='corner-four-track-mind.mp3'
   else lab.currentTime=0
   // Start in the tap handler, before waiting for the illustration to decode.
   lab.play().then(()=>{
    if(visit===trip&&'mediaSession' in navigator&&window.MediaMetadata)
-    navigator.mediaSession.metadata=new MediaMetadata({title:'Backroom Lesson',album:'The Lab',artist:'Rhythm Research'})
+    navigator.mediaSession.metadata=new MediaMetadata({title:'Four Track Mind',album:'The Lab',artist:'Rhythm Research'})
   }).catch(()=>{
    if(visit===trip){restore();announce('The Lab track could not start. Tap the sign again to retry.')}
   })

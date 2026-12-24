@@ -325,6 +325,36 @@ const tr=(id,s)=>el(id).setAttribute('transform',s)
 window.fit028=()=>{
  const {width:w,height:h}=street.getBoundingClientRect()
  if(!w||!h)return
+ if(street.dataset.wallReturn==='yes'&&w<=h){
+  // A wider crop after visiting the wall. Both art and targets share the same transform.
+  const width=710,scale=Math.min(1.075,width*h/w/800),height=width*h/w/scale
+  const top=Math.min(415,Math.max(0,(height-800)*.67))
+  street.classList.add('wide028')
+  const sky=el('top028')
+  if(!el('returnSky')){
+   el('centerFade').insertAdjacentHTML('beforebegin','<g id="returnSky"><rect x="-8" width="740" y="-600" height="601" fill="#fbeeda"/></g><svg id="returnRoad" x="-12" width="744" y="731" viewBox="-12 731 744 69" preserveAspectRatio="none"><use href="#spread028"/></svg>')
+   for(const path of sky.querySelectorAll(':scope > path[stroke],:scope > path:not(:first-of-type),:scope > rect')){
+    const copy=path.cloneNode(false),d=copy.getAttribute('d')
+    if(d?.includes('L550 '))copy.setAttribute('d',d+'l190 -41.45')
+    if(!d)copy.setAttribute('width',740)
+    el('returnSky').append(copy)
+   }
+   const road=el('returnRoad')
+   road.insertAdjacentHTML('afterend','<g id="roadInk"><rect y="731" width="740" height="720" fill="url(#papergrit)"/></g>')
+   const grain=el('roadInk')
+   for(const path of el('panorama028').querySelectorAll('path')){
+    if(!path.id)path.id='grain028-'+grain.childElementCount
+    for(const dy of [169,338,507])grain.insertAdjacentHTML('beforeend','<use href="#'+path.id+'" y="'+dy+'"/>')
+   }
+   const style=document.createElement('style')
+   style.textContent='#returnSky,#returnRoad,#roadInk{display:none}#street[data-wall-return=yes] :is(#returnSky,#returnRoad,#roadInk){display:block}'
+   document.head.append(style)
+  }
+  el('returnRoad').setAttribute('height',Math.max(69,height-top-731+1))
+  tr('art028','scale(1 '+scale+')');tr('targets028','scale(1 '+scale+')')
+  street.setAttribute('viewBox','0 '+(-top*scale)+' '+width+' '+height*scale)
+  return
+ }
  const span=(800*w/h-533.333)/2
  street.classList.toggle('wide028',span>0)
  const reach=Math.max(667,span+2)
@@ -506,7 +536,7 @@ target.append(profile)
 hot('gold028',208,327,147,52,1,'Midtown',-3)
 hot('open028',183,388,151,54,0,'Downtown',-6)
 hot('lovebirds',48,48,92,65,3,'Lovebirds')
-hot('shoes',454,161,79,113,null,'Sneakers under the Chandelier')
+hot('shoes',454,161,79,113,null,'Platform Shoes')
 hot('flyer',222,459,83,94,null,'028 flyer — Play Night Bus')
 hot('phone',20,282,158,246,null,'Lift receiver')
 const mailbox=document.createElementNS(ns,'path')
