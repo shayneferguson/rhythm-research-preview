@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><meta name="referrer" content="no-referrer"><link rel="icon" href="data:,"><title>Private preview</title>
+<style>body{margin:0;background:#10100f;color:#fffbf5;font:400 19px/1.4 "Helvetica Neue",Helvetica,sans-serif;letter-spacing:-.03em;min-height:100svh;display:grid;place-items:center}p{margin:7vw}</style></head><body><p role="status">Opening private preview…</p>
+<script>
+(async()=>{
+const status=document.querySelector('p'),id='private-view-v1'
+let raw=location.hash.slice(1)
+if(!/^[\w-]{43}$/.test(raw)){try{raw=sessionStorage.getItem(id)}catch{}}
+if(!raw){status.textContent='Open the full private link to view this preview.';return}
+try{
+const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')+'='),x=>x.charCodeAt(0)),'AES-GCM',false,['decrypt'])
+async function unlockFile(name){
+const res=await fetch('./'+name,{referrerPolicy:'no-referrer'})
+if(!res.ok)throw Error()
+const x=new Uint8Array(await res.arrayBuffer())
+return crypto.subtle.decrypt({name:'AES-GCM',iv:x.slice(0,12),additionalData:new TextEncoder().encode(name)},key,x.slice(12))
+}
+const page=new TextDecoder().decode(await unlockFile('0.bin'))
+try{sessionStorage.setItem(id,raw)}catch{}
+if(location.hash.slice(1)===raw)history.replaceState(null,'',location.pathname)
+document.open()
+window.unlockFile=unlockFile
+document.write(page)
+document.close()
+}catch{status.textContent='Unable to open this preview. Check your connection and reopen the full private link.'}
+})()
+</script></body></html>
