@@ -9,7 +9,7 @@ if(!raw){status.textContent='Open the full private link to view this preview.';r
 try{
 const key=await crypto.subtle.importKey('raw',Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')+'='),x=>x.charCodeAt(0)),'AES-GCM',false,['decrypt'])
 async function unlockFile(name){
-const res=await fetch('./'+name+(name==='0.bin'?'?v=nav7':''),{referrerPolicy:'no-referrer'})
+const res=await fetch('./'+name+(name==='0.bin'?'?v=wear8':''),{referrerPolicy:'no-referrer'})
 if(!res.ok)throw Error()
 const x=new Uint8Array(await res.arrayBuffer())
 return crypto.subtle.decrypt({name:'AES-GCM',iv:x.slice(0,12),additionalData:new TextEncoder().encode(name)},key,x.slice(12))
