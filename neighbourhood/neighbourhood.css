@@ -972,3 +972,12 @@ html[data-print=night] #lane #world #shutterInk .writer{opacity:.74}
  #inside #panel [data-wide] img{-webkit-user-drag:none}
  #inside #panel :is(#labArt,#fmArt,.storeArt,.crateRoom){overflow:clip}
 }
+
+#inside #panel[data-panorama],#inside #panel [data-panorama]{
+ background: #e2cfaf var(--wings) center / auto 100% no-repeat;
+ overflow:clip;
+}
+/* Only the background print changes. Keep live film, sleeves and instruments. */
+#inside [data-panorama] :is(.labPic,.fmScene,.viewScene,#bayScene)>img:first-child,
+#inside [data-panorama] .deskPicture{visibility:hidden}
+#inside [data-panorama] #bayScene:after{display:none}

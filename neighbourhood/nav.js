@@ -50,7 +50,7 @@ if(typeof document==='undefined'){self.onmessage=renderPrint}else{
 
 // Links into this private study. The root still opens on the street.
 addEventListener('load',()=>{
- const destinations={home:['home',0],booth:['radio',0],tuner:['radio',1],decks:['radio',2],bins:['shop',1],records:['shop',2],bench:['lab',0],edit:['lab',1],loft:['lab',2]}
+ const destinations={home:['home',0],window:['shop',0],booth:['radio',0],tuner:['radio',1],decks:['radio',2],bins:['shop',1],records:['shop',2],bench:['lab',0],edit:['lab',1],loft:['lab',2]}
  const dest=Object.hasOwn(destinations,location.hash.slice(1))&&destinations[location.hash.slice(1)]
  if(!dest||locationId!=='corner')return
  if(dest[0]==='radio')fmRoom=dest[1]
