@@ -964,29 +964,22 @@ html #lane #crossing #board{
 #lane #world #shutterInk canvas:not(.writer){mix-blend-mode:multiply;opacity:.9}
 html[data-print=night] #lane #world #shutterInk canvas:not(.writer){mix-blend-mode:normal;opacity:.68}
 html[data-print=night] #lane #world #shutterInk .writer{opacity:.74}
-
-/* Wide interiors. Close-ups keep their own instrument and film framing. */
+/* The room illustration and its original target layer share a centre line. */
+#inside #panel:is([data-first],[data-panorama]),#inside #panel :is([data-first],[data-panorama]){
+ position:relative;isolation:isolate;overflow:clip;
+ background:#e2cfaf var(--wings) center / auto 100% no-repeat;
+}
+#inside #panel img.widePrint{
+ position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+ object-fit:cover;object-position:center;pointer-events:none;z-index:-1;
+}
+@media(orientation:landscape){
+ #inside #panel img[data-portrait]{display:none!important;visibility:hidden}
+ #inside #panel #bayScene:after{display:none}
+}
+@media(orientation:portrait){
+ #inside #panel img.widePrint{display:none}
+}
 @media(min-width:960px) and (min-aspect-ratio:6/5){
  #inside #panel:has(>#bayScene){grid-template:100%/100%;overflow:clip}
- #inside #panel [data-wide]{width:100%;height:auto;translate:0 var(--look,0%);user-select:none;overflow-anchor:none}
- #inside #panel [data-wide] img{-webkit-user-drag:none}
- #inside #panel :is(#labArt,#fmArt,.storeArt,.crateRoom){overflow:clip}
-}
-
-#inside #panel:is([data-first],[data-panorama]),#inside #panel :is([data-first],[data-panorama]){
- background: #e2cfaf var(--wings) center / auto 100% no-repeat;
- overflow:clip;
-}
-/* Only the background print changes. Keep live film, sleeves and instruments. */
-#inside [data-panorama] :is(.labPic,.fmScene,.viewScene,#bayScene)>img:first-child,
-#inside [data-panorama] .deskPicture{visibility:hidden}
-#inside [data-panorama] #bayScene:after{display:none}
-
-/* Select landscape before the orientation event or image decode can paint a portrait. */
-@media (min-aspect-ratio:6/5) {
- #inside #panel:not([data-print-error]) > #bayScene > img:first-child,
- #inside #panel :is(#labArt:not(.big,.closeup,.tuned,.seated),#fmArt:not(.atMic),.storeArt):not([data-print-error]) :is(.labPic,.fmScene,.viewScene)>img:first-child,
- #inside #panel .crateRoom:not([data-print-error]) .deskPicture {visibility:hidden}
- #inside #panel[data-print-wait] > #bayScene,
- #inside #panel [data-print-wait] > :is(.stage,.fmScene,.viewScene,.deskScene) {opacity:0;pointer-events:none}
 }

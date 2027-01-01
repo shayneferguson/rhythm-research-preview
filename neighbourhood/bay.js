@@ -217,7 +217,7 @@ window.bay=(()=>{
   queue=playable;cursor=at;station=null;play(queue[cursor])
  }
  function enter(){
-  panel.innerHTML='<div id="bayScene" class="roomSurface"><img src="bay.jpg" alt="A red chair and record console overlooking The Corner" draggable="false"><div id="bayTable"></div></div>'
+  panel.innerHTML='<div id="bayScene" class="roomSurface"><img data-portrait="bay.jpg" alt="A red chair and record console overlooking The Corner" draggable="false"><div id="bayTable"></div></div>'
   const scene=$('#bayScene')
   const object=(name,rect,action)=>hit(scene,name,rect,()=>{if(!trip.length)action()})
   object('Window, return to The Corner',[10,23,78,36],()=>room('corner'))

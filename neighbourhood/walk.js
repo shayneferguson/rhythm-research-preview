@@ -199,14 +199,14 @@ function shop(filed=false){
   const group=[pair,wrap(pair+1,list.length)]
   panel.innerHTML=`<div class="crateRoom bin">
     <div class="deskScene ${filed?"filed":""}">
-     <img class="deskPicture" src="booth0.jpg" draggable="false" alt="Listening desk with a turntable and headphones">
+     <img class="deskPicture" data-portrait="booth0.jpg" draggable="false" alt="Listening desk with a turntable and headphones">
      <button class="phones" data-needle aria-label="Play or pause the turntable"></button>
      <button class="platter" data-needle aria-label="Play or pause the record"></button>
      ${fillBin(list,0)}${fillBin(list,1)}
      ${group.map((j,k)=>`<button class="sleeve slot${k}" data-cut="${j}">${sleeve(list[j])}</button>`).join('')}
     </div></div>`
  }else{
-  panel.innerHTML=`<div class="storeArt"><div class="viewScene roomSurface bin"><img src="${file}.jpg" alt="${desc}" draggable="false"></div></div>`
+  panel.innerHTML=`<div class="storeArt"><div class="viewScene roomSurface bin"><img data-portrait="${file}.jpg" alt="${desc}" draggable="false"></div></div>`
  }
  shopObjects()
  window.refreshRoomLife?.()
@@ -323,14 +323,14 @@ function changeRoom(i){
 }
 function radio(){
  panel.innerHTML=`<div id="fmArt">
- <div class="fmScene"><img src="booth3.jpg" alt="Broadcast booth looking out over The Corner"><i class="tally"></i>
+ <div class="fmScene"><img data-portrait="booth3.jpg" alt="Broadcast booth looking out over The Corner"><i class="tally"></i>
  <button class="hot mic" aria-label="Step up to the microphone"></button><button class="hot board" aria-label="Console, perform a private show"></button><button class="hot cans" aria-label="Headphones, visit decks"></button></div>
- <div class="fmScene" hidden><img src="tuner1.jpg" alt="Radio receiver under the rooftop aerial">
+ <div class="fmScene" hidden><img data-portrait="tuner1.jpg" alt="Radio receiver under the rooftop aerial">
  <div class="glass"><i></i></div><div id="pointer"></div><i id="meter0"></i><i id="meter1"></i>
  <button class="hot knob" aria-label="Tuning dial, next station"></button>
  <button class="hot switch" aria-label="Receiver power, play or pause"></button>
  <div class="presets"></div></div>
- <div class="fmScene" hidden><img src="decks0.jpg" alt="Two decks and a wall of records">
+ <div class="fmScene" hidden><img data-portrait="decks0.jpg" alt="Two decks and a wall of records">
  <i class="disk sideA"></i><i class="disk sideB"></i>
  <button class="hot shelf" aria-label="Record shelf, play next tape"></button>
  <button class="hot leftLP" aria-label="Open turntables from left deck"></button>
@@ -509,12 +509,12 @@ function drawLab(){
 function lab(){
  panel.innerHTML=`<div id="labArt">
  <div class="stage">
- <div class="labPic"><img src="bench2.jpg" alt="The Lab sampler overlooking The Corner"><button id="mpc" aria-label="Open sampler pads"></button><button id="bins" aria-label="Browse records"></button><button id="speakers" aria-label="Play or pause beat"></button></div>
- <div class="labPic" hidden><img src="edit2.jpg" alt="CRT editing suite"><button id="vhs" aria-label="Play next videotape"></button><button id="camera" aria-label="Watch in loft"></button></div>
- <div class="labPic" hidden><img src="loft2.jpg" alt="Screening loft"><button id="sofa" aria-label="Sit on the couch and watch films"></button><button id="projector" aria-label="Project next video"></button></div>
+ <div class="labPic"><img data-portrait="bench2.jpg" alt="The Lab sampler overlooking The Corner"><button id="mpc" aria-label="Open sampler pads"></button><button id="bins" aria-label="Browse records"></button><button id="speakers" aria-label="Play or pause beat"></button></div>
+ <div class="labPic" hidden><img data-portrait="edit2.jpg" alt="CRT editing suite"><button id="vhs" aria-label="Play next videotape"></button><button id="camera" aria-label="Watch in loft"></button></div>
+ <div class="labPic" hidden><img data-portrait="loft2.jpg" alt="Screening loft"><button id="sofa" aria-label="Sit on the couch and watch films"></button><button id="projector" aria-label="Project next video"></button></div>
  <div id="glass" hidden><video id="projection" playsinline preload="metadata"></video><button aria-label="Play or pause video"></button></div>
  </div>
- <div id="machine" hidden><img src="bench2.jpg" alt=""><div id="keys"></div></div>
+ <div id="machine" hidden><img loading="lazy" src="bench2.jpg" alt=""><div id="keys"></div></div>
  </div>
  `
  labObjects()

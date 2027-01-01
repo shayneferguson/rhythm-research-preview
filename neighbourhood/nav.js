@@ -4,11 +4,13 @@ if(typeof document==='undefined'){self.onmessage=renderPrint}else{
  const boards={'#beatBox':13,'#needleTable':18,'#tapeTable':19,'#chairTable':20,'.console-radio':21,'.console-box':22,'#ledgeView':23}
  const originals=new WeakMap(),jobs=new WeakMap(),items=Object.keys(boards).join(',')+',#panel img'
  const root=document.documentElement
+ const landscape=matchMedia('(orientation:landscape)')
  const keyFor=el=>{
-  if(el.tagName==='IMG')return names.indexOf((el.getAttribute('src')||'').replace(/\.jpg$/,''))
+  if(el.tagName==='IMG')return names.indexOf((el.dataset.portrait||el.getAttribute('src')||'').replace(/\.jpg$/,''))
   return boards[Object.keys(boards).find(sel=>el.matches(sel))]
  }
  async function apply(el){
+  if(el.dataset.portrait&&landscape.matches)return
   let item=originals.get(el)
   if(!item){
    const i=keyFor(el)
@@ -21,12 +23,13 @@ if(typeof document==='undefined'){self.onmessage=renderPrint}else{
   const file=edition?edition+String(i).padStart(2,'0')+'.jpg':names[i]+'.jpg'
   if(jobs.get(el)===file)return
   jobs.set(el,file)
-  if(!edition&&!el.dataset.indoor){el.dataset.indoor='day';return}
+  if(!edition&&!el.dataset.indoor&&!el.dataset.portrait){el.dataset.indoor='day';return}
   try{
    if(edition||!prop){
     const image=new Image();image.src=file;await image.decode()
    }
    if(!el.isConnected||jobs.get(el)!==file)return
+   if(el.dataset.portrait&&landscape.matches){jobs.delete(el);return}
    el.dispatchEvent(new Event('newroomprint',{bubbles:true}))
    if(prop){
     if(edition)el.style.setProperty(prop,'url("'+file+'")')
@@ -36,12 +39,19 @@ if(typeof document==='undefined'){self.onmessage=renderPrint}else{
   }catch{jobs.delete(el)}
  }
  function refresh(){
+  if(landscape.matches){
+   for(const el of document.querySelectorAll('#panel img[data-portrait]')){
+    if(el.hasAttribute('src'))el.removeAttribute('src')
+    jobs.delete(el)
+   }
+  }
   if(!root.dataset.print)return
-  for(const el of document.querySelectorAll(items))if(!el.closest('[hidden],dialog:not([open])')&&el.offsetWidth)apply(el)
+  for(const el of document.querySelectorAll(items))if(!el.closest('[hidden],dialog:not([open])')&&(el.offsetWidth||el.dataset.portrait))apply(el)
  }
  let tick
  function schedule(){if(!tick)tick=requestAnimationFrame(()=>{tick=0;refresh()})}
  new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open','inert']})
+ landscape.addEventListener('change',refresh)
  addEventListener('printchange',refresh)
  addEventListener('cornerchange',schedule)
  addEventListener('resize',schedule)
