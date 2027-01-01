@@ -973,7 +973,7 @@ html[data-print=night] #lane #world #shutterInk .writer{opacity:.74}
  #inside #panel :is(#labArt,#fmArt,.storeArt,.crateRoom){overflow:clip}
 }
 
-#inside #panel[data-panorama],#inside #panel [data-panorama]{
+#inside #panel:is([data-first],[data-panorama]),#inside #panel :is([data-first],[data-panorama]){
  background: #e2cfaf var(--wings) center / auto 100% no-repeat;
  overflow:clip;
 }
@@ -981,3 +981,12 @@ html[data-print=night] #lane #world #shutterInk .writer{opacity:.74}
 #inside [data-panorama] :is(.labPic,.fmScene,.viewScene,#bayScene)>img:first-child,
 #inside [data-panorama] .deskPicture{visibility:hidden}
 #inside [data-panorama] #bayScene:after{display:none}
+
+/* Select landscape before the orientation event or image decode can paint a portrait. */
+@media (min-aspect-ratio:6/5) {
+ #inside #panel:not([data-print-error]) > #bayScene > img:first-child,
+ #inside #panel :is(#labArt:not(.big,.closeup,.tuned,.seated),#fmArt:not(.atMic),.storeArt):not([data-print-error]) :is(.labPic,.fmScene,.viewScene)>img:first-child,
+ #inside #panel .crateRoom:not([data-print-error]) .deskPicture {visibility:hidden}
+ #inside #panel[data-print-wait] > #bayScene,
+ #inside #panel [data-print-wait] > :is(.stage,.fmScene,.viewScene,.deskScene) {opacity:0;pointer-events:none}
+}

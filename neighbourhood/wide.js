@@ -6,6 +6,9 @@
  function clear(el){
   if(!el)return
   el.removeAttribute('data-panorama')
+  el.removeAttribute('data-print-wait')
+  el.removeAttribute('data-print-error')
+  el.removeAttribute('data-first')
   el.style.removeProperty('--wings')
  }
  async function frame(){
@@ -20,12 +23,33 @@
   const seq=++ticket
   active=host?{host,file,name}:null
   if(!host)return
-  const src='panorama/'+file+'.jpg'
-  const image=new Image();image.src=src
-  try{await image.decode()}catch{if(ticket===seq){clear(host);active=null}return}
-  if(seq!==ticket||!host.isConnected)return
-  host.style.setProperty('--wings','url("'+src+'")')
-  host.dataset.panorama=file
+  const current=()=>ticket===seq&&host.isConnected&&wide.matches
+  if(!host.dataset.panorama&&!host.dataset.first)host.setAttribute('data-print-wait','')
+  let complete=false
+  async function display(src,full){
+   const image=new Image()
+   image.fetchPriority=full?'auto':'high'
+   image.src=src
+   try{await image.decode()}catch{return false}
+   if(!current()||complete)return true
+   complete=full
+   host.style.setProperty('--wings','url("'+src+'")')
+   host.removeAttribute('data-print-wait')
+   if(full){
+    host.dataset.panorama=file
+    host.removeAttribute('data-first')
+   }else host.dataset.first=file
+   return true
+  }
+  // Both prints have identical framing. A cached full print always wins.
+  const fast=display('panorama/first/'+file+'.webp',false)
+  const full='panorama/'+file+'.jpg'
+  if(await display(full,true)||!current())return
+  await new Promise(resolve=>setTimeout(resolve,650))
+  if(!current()||await display(full,true)||await fast||!current())return
+  // Only fall back to the original if both landscape resources failed.
+  clear(host)
+  host.setAttribute('data-print-error','')
  }
  new MutationObserver(list=>{
   if(list.some(r=>r.target===panel||r.target.matches('#inside,#labArt,#fmArt,.fmScene,html')))frame()
