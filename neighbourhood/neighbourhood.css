@@ -565,7 +565,7 @@ body:not(.stillLife) #fmArt.atMic:not(.skipMove) #hostPOV{transform:scale(1);tra
 #tvSet,#tvSet img{position:absolute;inset:0;width:100%;height:100%;max-width:none}
 #tvSet img{pointer-events:none}
 #inside #labArt.tuned:not(.big) #glass{left:19.65%;top:31.1%;width:57.2%;height:25.4%;border-radius:3.8% 3.6% 4% 4%;transform:none;opacity:1;background:#0b0907;clip-path:polygon(0 0,100% 3%,100% 100%,0 100%);box-shadow:0 0 1cqw #ffddb927}
-#inside #labArt.tuned:not(.big) video{object-fit:contain}
+#inside #labArt[data-room="1"]:not(.big) #glass video{object-fit:cover;object-position:center}
 #labArt.tuned:not(.big) #glass:after{content:"";position:absolute;inset:0;background:linear-gradient(52deg,#fff2d509 0 61%,transparent 61%);box-shadow:inset 0 0 2cqw #0008;pointer-events:none}
 #tvSet button,#tvSet select,#tvSet input{position:absolute;cursor:pointer;background:transparent;border:0;padding:0;margin:0;touch-action:none}
 #tvSet select{left:9%;top:76%;width:39%;height:18%;opacity:0;font-size:16px}

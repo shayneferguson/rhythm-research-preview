@@ -494,7 +494,7 @@ function drawLab(){
  $$('.labPic').forEach((el,j)=>el.hidden=expanded||zoomed||j!==labRoom)
  $('#machine').hidden=!zoomed
  $('#glass').hidden=beat||(!clip&&labRoom!==1)
- $('#glass').classList.toggle('litScreen',expanded||!v.paused||v.currentTime>0)
+ $('#glass').classList.toggle('litScreen',Boolean(clip && v.poster)||expanded||!v.paused||v.currentTime>0)
  $('#glass button').ariaLabel=labRoom===1&&!tuned?'Watch TV':(v.paused?'Play ':'Pause ')+(clip?.title||'film')
  refreshTV()
  refreshSeat()
