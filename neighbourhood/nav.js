@@ -69,7 +69,7 @@ addEventListener('load',()=>{
  room(dest[0],dest[1])
 },{once:true})
 ;(()=>{
- const wide=matchMedia('(min-width: 1000px)')
+ const wide=matchMedia('(min-width: 1px)')
  if(!window.Worker||!window.createImageBitmap||!window.OffscreenCanvas||navigator.connection?.saveData)return
  const still='#world>img:first-child,#crossing>img:first-child,.labPic>img,.fmScene>img,.deskPicture,.viewScene>img,#bayScene>img,#djTable>img,#oakArt,#tabletop,#lead,#tvSet>img,#seat>img,#machine>img,#hostPOV>img'
  const dynamic='#cFront,#cUnder,#rrSleeves img,#nSleeve img,#stack img,#jacket .front img,#recordRail img,.deskScene .sleeve img'
@@ -81,21 +81,22 @@ addEventListener('load',()=>{
  const originals=new WeakMap(),cache=new Map(),failed=new WeakSet()
  let busy=false,timer,worker,expire
  function schedule(){clearTimeout(timer);timer=setTimeout(next,160)}
- async function render(img,width,height){
+ async function render(img,width,height,ink){
   clearTimeout(expire)
   const bitmap=await createImageBitmap(img)
   return new Promise((resolve,reject)=>{
-   worker??=new Worker('nav.js')
+   worker??=new Worker('nav.js?v=ink4')
    const timeout=setTimeout(()=>reject(Error('Render timeout')),15000)
    worker.onmessage=e=>{clearTimeout(timeout);resolve(e.data)}
    worker.onerror=e=>{clearTimeout(timeout);reject(e)}
-   worker.postMessage({bitmap,width,height},[bitmap])
+   worker.postMessage({bitmap,width,height,ink},[bitmap])
   })
  }
  function stop(){worker?.terminate();worker=null}
  function reset(el){
   const item=originals.get(el)
   if(!item)return
+  if(item.objectURL)URL.revokeObjectURL(item.objectURL)
   if(el.dataset.printScale){
    if(item.prop){if(item.previous)el.style.setProperty(item.prop,item.previous);else el.style.removeProperty(item.prop)}
    else el.src=item.src
@@ -123,6 +124,7 @@ addEventListener('load',()=>{
   const list=[...document.querySelectorAll(selector)].reverse()
   list.sort((a,b)=>Number(a.matches(dynamic))-Number(b.matches(dynamic)))
   for(const el of list){
+   if(innerWidth<1000&&!el.matches('#world>img:first-child'))continue
    if(failed.has(el)||!el.offsetWidth||!el.offsetHeight||el.closest('[hidden],[inert],dialog:not([open])'))continue
    const item=source(el)
    if(!item)continue
@@ -136,13 +138,19 @@ addEventListener('load',()=>{
     return
    }
    const {src,w,h,prop}=item
-   const zoom=el.closest('#jacket.over')?2.35:1
+   const zoom=el.matches('#world>img:first-child')?1.15:el.closest('#jacket.over')?2.35:1
    const demand=Math.max(el.offsetWidth/w,el.offsetHeight/h)*devicePixelRatio*zoom
    const limit=el.matches('#beatBox,#djTable>img,#consolePrint>img,#oakArt')?3.5:3
    // The seated POV crops a tall image down to the projected area.
    const loft=el.matches('#seat>img')&&!item.limited
-   const ratio=Math.min(loft?4:limit,4096/w,(loft?5900:5100)/h,Math.sqrt((loft?19000000:15000000)/(w*h)),Math.ceil(demand*4)/4)
-   if(ratio<=Number(el.dataset.printScale||1))continue
+   const ink=el.matches('#world>img:first-child')&&src.includes('/fine-line.webp')
+   const bounds=ink&&el.getBoundingClientRect()
+   const cap=innerWidth<1000?4096:5760
+   const px=ink&&Math.min(cap,Math.round(bounds.width*devicePixelRatio))
+   const py=ink&&Math.round(bounds.height*px/bounds.width)
+   const ratio=ink?px/w:Math.min(loft?4:limit,4096/w,(loft?5900:5100)/h,Math.sqrt((loft?19000000:15000000)/(w*h)),Math.ceil(demand*4)/4)
+   if(ink && el.dataset.printScale && ratio<=1){reset(el);continue}
+   if(ink ? ratio<=1||el.dataset.printScale===String(ratio) : ratio<=Number(el.dataset.printScale||1))continue
    busy=true
    try{
     const key=src+'@'+ratio
@@ -150,12 +158,19 @@ addEventListener('load',()=>{
     if(!url){
      const raw=new Image();raw.src=src;await raw.decode()
      if(!el.isConnected||!wide.matches||originals.get(el)!==item)return
-     url=await render(raw,Math.round(w*ratio),Math.round(h*ratio))
+     url=await render(raw,px||Math.round(w*ratio),py||Math.round(h*ratio),ink)
+     if(ink&&url)url=URL.createObjectURL(url)
      if(!url)throw Error('Original retained')
-     cache.set(key,url)
+     if(!ink)cache.set(key,url)
      if(cache.size>4)cache.delete(cache.keys().next().value)
     }
-    const ready=new Image();ready.src=url;await ready.decode()
+    const ready=new Image();ready.src=url
+    try{await ready.decode()}catch(error){if(ink)URL.revokeObjectURL(url);throw error}
+    if(ink){
+     if(!el.isConnected||originals.get(el)!==item){URL.revokeObjectURL(url);return}
+     if(item.objectURL)URL.revokeObjectURL(item.objectURL)
+     item.objectURL=url
+    }
     if(wide.matches&&el.isConnected&&originals.get(el)===item){
      if(prop)el.style.setProperty(prop,'url("'+url+'")')
      else el.src=url
@@ -176,7 +191,7 @@ addEventListener('load',()=>{
    }
   })
   for(const el of document.querySelectorAll('#crossing>img:first-child,#world>img:first-child')){
-   el.addEventListener('newprint',()=>{originals.delete(el);failed.delete(el);delete el.dataset.printScale})
+   el.addEventListener('newprint',()=>{const u=originals.get(el)?.objectURL;if(u)URL.revokeObjectURL(u);originals.delete(el);failed.delete(el);delete el.dataset.printScale})
   }
   document.addEventListener('newroomprint',e=>{
    const el=e.target,it=originals.get(el)
@@ -210,7 +225,7 @@ addEventListener('load',()=>{
 }
 // Reconstruct at display resolution using bounded cubic interpolation.
 // Preserve the original pigment colours. Take fine texture from the same print.
-async function renderPrint({data:{bitmap,width,height}}){
+async function renderPrint({data:{bitmap,width,height,ink}}){
  try{
  const w=bitmap.width,h=bitmap.height
  const canvas=new OffscreenCanvas(w,h),ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -231,7 +246,7 @@ async function renderPrint({data:{bitmap,width,height}}){
  for(let i=w+1;i<lum.length-w-1;i++){
   if(i%w===0||i%w===w-1)continue
   const delta=lum[i]-(lum[i-1]+lum[i+1]+lum[i-w]+lum[i+w])*.25
-  detail[i]=Math.max(-10,Math.min(10,delta*.4))
+  detail[i]=ink?Math.max(-14,Math.min(14,delta*.56)):Math.max(-10,Math.min(10,delta*.4))
  }
  canvas.width=width;canvas.height=height
  const frame=ctx.createImageData(width,height),out=frame.data
@@ -260,8 +275,9 @@ async function renderPrint({data:{bitmap,width,height}}){
   }
  }
  ctx.putImageData(frame,0,0)
+ if(ink){self.postMessage(await canvas.convertToBlob({type:'image/png'}));return}
  const blob=await canvas.convertToBlob({type:'image/jpeg',quality:.97})
- self.postMessage(new FileReaderSync().readAsDataURL(blob))
+ const reader=new FileReader();reader.onload=()=>self.postMessage(reader.result);reader.onerror=()=>self.postMessage(null);reader.readAsDataURL(blob)
  }catch(e){self.postMessage(null)}
 }
 ;if(typeof document!=='undefined')(()=>{

@@ -13,7 +13,7 @@ function sky(now){
  return alt < -5 ? 'night' : alt < 12 ? (Math.sin(hour*D)<0?'dawn':'sunset') : 'day'
 }
 // Installed as complete paired prints. Swap only once both images are decoded.
-const prints={day:['h1.jpg','block.jpg']}
+const prints={day:['h1.jpg','fine-line.webp']}
 for(const key of ['Dawn','Sunset','Night'])prints[key.toLowerCase()]=[key+'_intersection.jpg',key+'_storefronts.jpg']
 const art=[$('#crossing>img'),$('#world>img')]
 let requested='',revision=0

@@ -25,10 +25,10 @@ const lane=$('#lane'), corner=$('#corner'), controls=$('#controls')
 function position(){
  if(corner.hidden)return
  const h=corner.clientHeight,w=corner.clientWidth
- const scale=Math.max(h,w/2.12)
+ const scale=Math.max(h,w/(w>=1000?2.115:2.12))
  lane.style.width=scale*2.115+'px'
  lane.style.height=scale+'px'
- lane.style.top=Math.min(0,(h-scale)*.45)+'px'
+ lane.style.top=Math.min(0,(h-scale)*(w>=1000 ? .91 : .45))+'px'
  corner.scrollLeft=savedX*scale
 }
 function remember(){
@@ -668,6 +668,16 @@ $('#prev').innerHTML=icon('prev');$('#next').innerHTML=icon('next');
 new ResizeObserver(()=>position()).observe(corner);
 $('#mid').onclick=()=>{if(!station&&tapes[0].tracks.includes(current))return pause();tape=slot=0;pick()};
 room('corner');reflect();syncFM();
-if(location.hash==='#block')requestAnimationFrame(()=>navigate(2))
+;(()=>{
+ if(location.hash!=='#block')return
+ function start(){
+  if(document.getElementById('arrival'))return
+  observer.disconnect()
+  if(locationId==='corner'){corner.scrollLeft=targets()[2];remember()}
+ }
+ const observer=new MutationObserver(start)
+ observer.observe(document.body,{childList:true,subtree:true})
+ start()
+})()
 
 // Decode likely room art before the user reaches a door.
