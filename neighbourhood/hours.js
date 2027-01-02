@@ -1,20 +1,8 @@
 ;(()=>{
-const doc=document.documentElement,D=Math.PI/180,clamp=x=>Math.min(1,Math.max(0,x))
-const ease=x=>clamp(x)**2*(3-2*clamp(x))
+const doc=document.documentElement
 const clock=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Toronto',hour:'numeric',minute:'2-digit',hour12:true})
-// Solar altitude at The Corner. UTC and longitude avoid local DST ambiguity.
-function sky(now){
- const n=(now-Date.UTC(now.getUTCFullYear(),0,0))/86400000
- const b=(n-81)*2*Math.PI/365
- const eq=9.87*Math.sin(2*b)-7.53*Math.cos(b)-1.5*Math.sin(b)
- const hour=(now.getUTCHours()*60+now.getUTCMinutes()+eq)/4-79.38-180
- const dec=23.44*D*Math.sin(b),lat=43.65*D
- const alt=Math.asin(Math.sin(lat)*Math.sin(dec)+Math.cos(lat)*Math.cos(dec)*Math.cos(hour*D))/D
- return alt < -5 ? 'night' : alt < 12 ? (Math.sin(hour*D)<0?'dawn':'sunset') : 'day'
-}
 // Installed as complete paired prints. Swap only once both images are decoded.
 const prints={day:['h1.jpg','fine-line.webp']}
-for(const key of ['Dawn','Sunset','Night'])prints[key.toLowerCase()]=[key+'_intersection.jpg',key+'_storefronts.jpg']
 const art=[$('#crossing>img'),$('#world>img')]
 let requested='',revision=0
 async function setPrint(name){
@@ -39,26 +27,23 @@ async function setPrint(name){
  doc.dataset.print=name
  window.dispatchEvent(new Event('printchange'))
 }
-const names={live:'Live',dawn:'Dawn',day:'Day',sunset:'Sunset',night:'Night'},rainModes={auto:'Auto',clear:'Dry',rain:'Rain'}
-const hash=new URLSearchParams(location.search).get('light')||(location.hash.slice(1)==='golden'?'sunset':location.hash.slice(1))
-let mode=Object.hasOwn(names,hash)?hash:hash==='rain'?'night':'live',water=hash==='rain'?'rain':mode==='live'?'auto':'clear'
+const mode='day',rainModes={auto:'Auto',clear:'Dry',rain:'Rain'}
+let water=location.hash==='#rain'?'rain':'auto'
 const picker=document.createElement('section')
 picker.id='hours'
 function group(kind,list){return '<div role="group" aria-label="'+kind+'">'+Object.entries(list).map(([k,v])=>'<button data-sky="'+k+'">'+v+'</button>').join('')+'</div>'}
-picker.innerHTML='<p>Toronto <time></time></p>'+group('Light',names)+'<p>Street rain</p>'+group('Street rain',rainModes)
+picker.innerHTML='<p>Toronto <time></time></p>' + '<p>Street rain</p>'+group('Street rain',rainModes)
 $('#controls').append(picker)
 picker.onclick=e=>{
  const k=e.target.dataset.sky
  if(!k)return
- if(Object.hasOwn(names,k))mode=k
- else water=k
+ if(!Object.hasOwn(rainModes,k))return
+ water=k
  update()
 }
 function update(){
  const now=new Date()
- const name=mode==='live'?sky(now):mode
- const night=+(name==='night'),gold=+(name==='sunset'||name==='dawn')
- setPrint(name)
+ setPrint(mode)
  // One short shower in occasional three-hour windows, shared by visitors.
  const t=+now/60000,slot=Math.floor(t/180),seed=Math.sin(slot*18.372)*3749.1
  const wet=water==='auto'?+(seed-Math.floor(seed)<.34&&t%180>54&&t%180<77):+(water==='rain')
@@ -66,7 +51,7 @@ function update(){
  doc.dataset.clock=mode
  picker.querySelector('time').textContent=clock.format(now)
  for(const b of picker.querySelectorAll('button'))b.setAttribute('aria-pressed',String([mode,water].includes(b.dataset.sky)))
- window.localLight={night,gold,wet}
+ window.localLight={night:0,gold:0,wet}
  window.dispatchEvent(new Event('lightchange'));runRain()
 }
 let seed=1763
@@ -101,11 +86,7 @@ function runRain(){
 for(const event of ['streetmotion','cornerchange'])addEventListener(event,runRain)
 document.addEventListener('visibilitychange',update)
 addEventListener('hashchange',()=>{
- const preset=(location.hash.slice(1)==='golden'?'sunset':location.hash.slice(1))||'live'
- if(!Object.hasOwn(names,preset)&&preset!=='rain')return
- mode=preset==='rain'?'night':preset
- water=preset==='rain'?'rain':preset==='live'?'auto':'clear'
- update()
+ if(location.hash==='#rain'){water='rain';update()}
 })
 requestAnimationFrame(()=>requestAnimationFrame(()=>doc.classList.add('skyReady')))
 addEventListener('pageshow',update);setInterval(update,60000);update()
